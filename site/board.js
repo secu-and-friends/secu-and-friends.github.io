@@ -23,6 +23,14 @@
   }
   return box;
  }
+ function exampleEntry(){
+  const box=element("article","board-entry example-entry");
+  box.append(element("p","example-label","작성 예시"),element("h3","","시큐와 친구들의 크리스마스 인사를 만들어 주세요!"),element("p","board-meta","예시 작성자"));
+  const reply=element("div","board-reply");
+  reply.append(element("strong","","관리자 답변 예시"),element("div","","의견 수신 완료! 소중한 아이디어 감사합니다."));
+  box.append(reply);
+  return box;
+ }
  async function list(reset=false){
   if(loading)return;
   loading=true;$("boardRefresh").disabled=true;$("boardMore").disabled=true;
@@ -34,7 +42,7 @@
    const rows=await response.json();
    if(!Array.isArray(rows))throw Error("list");
    if(reset){$("boardList").replaceChildren();page=0;}
-   if(reset&&!rows.length)$("boardList").append(element("p","hint","아직 공개된 제안이 없습니다. 첫 번째 제안을 남겨 보세요!"));
+   if(reset&&!rows.length)$("boardList").append(exampleEntry());
    for(const row of rows.slice(0,pageSize))$("boardList").append(entry(row));
    page++;$("boardMore").hidden=rows.length<=pageSize;
   }catch{
@@ -69,11 +77,23 @@
    showStatus("");
   }catch{showStatus("보안 확인을 불러오지 못했습니다. 창을 닫았다가 다시 열어 주세요.");}
  }
+ function showSuccess(){
+  $("suggestionDialogTitle").textContent="의견 접수 완료";
+  $("suggestionForm").hidden=true;
+  $("suggestionSuccess").hidden=false;
+  $("suggestionConfirm").focus();
+ }
+ function resetDialogView(){
+  $("suggestionDialogTitle").textContent="시큐에게 부탁해요!";
+  $("suggestionSuccess").hidden=true;
+  $("suggestionForm").hidden=false;
+ }
  function close(){
   if(!sending)$("suggestionDialog").close();
  }
- $("suggestionOpen").onclick=()=>{$("suggestionDialog").showModal();startWidget();};
+ $("suggestionOpen").onclick=()=>{resetDialogView();$("suggestionDialog").showModal();startWidget();};
  $("suggestionClose").onclick=close;
+ $("suggestionConfirm").onclick=close;
  $("suggestionDialog").addEventListener("cancel",e=>{if(sending)e.preventDefault();});
  $("suggestionDialog").addEventListener("close",()=>{
   token="";setSubmit();
@@ -93,7 +113,7 @@
    });
    const result=await response.json().catch(()=>({}));
    if(response.ok&&result?.ok!==false&&result?.success!==false&&!result?.error){
-    success=true;$("suggestionForm").reset();showStatus("의견이 접수되었습니다! 관리자 확인 후 제목과 작성자가 공개됩니다.");
+    success=true;$("suggestionForm").reset();showStatus("");
     list(true);
    }else if(response.status===429){showStatus("잠시 후 다시 시도해 주세요. 연속 등록 또는 하루 등록 횟수 제한에 걸렸습니다.");}
    else if(response.status===409){showStatus("동일한 내용이 이미 접수되었습니다.");}
@@ -103,18 +123,12 @@
   finally{
    sending=false;token="";setSubmit();$("suggestionClose").disabled=false;
    if(success){
-    if(widgetId!==null&&window.turnstile){window.turnstile.remove(widgetId);widgetId=null;}
-    $("turnstileWidget").hidden=true;
-    $("suggestionSubmit").hidden=true;
-    $("suggestionForm").querySelectorAll("input,textarea").forEach(n=>n.disabled=true);
+    if(widgetId!==null&&window.turnstile){try{window.turnstile.remove(widgetId);}catch{}widgetId=null;}
+    showSuccess();
    }else if(widgetId!==null&&window.turnstile){
     try{window.turnstile.reset(widgetId);}catch{}
    }
   }
- });
- $("suggestionDialog").addEventListener("close",()=>{
-  $("turnstileWidget").hidden=false;$("suggestionSubmit").hidden=false;
-  $("suggestionForm").querySelectorAll("input,textarea").forEach(n=>n.disabled=false);
  });
  $("boardRefresh").onclick=()=>list(true);
  $("boardMore").onclick=()=>list(false);

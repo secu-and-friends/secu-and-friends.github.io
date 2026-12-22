@@ -1,6 +1,8 @@
 "use strict";
 const $=id=>document.getElementById(id);
 let manifest=null,category="IMAGE",groups=[],items=[],activeGroup="",filtered=[],selected=new Set(),selecting=false,previewItem=null,shareFile=null,requestID=0;
+const PAGE_SIZE=24;
+let currentPage=1;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 function makeImg(src,alt){const img=el("img");img.src=src;img.alt=alt;img.loading="lazy";img.decoding="async";return img;}
 function makeCharacter(group){
@@ -9,7 +11,7 @@ function makeCharacter(group){
  if(group.thumb)img.append(makeImg(group.thumb,""));
  else{const shape=el("span","all-symbol");for(let i=0;i<4;i++)shape.append(el("i"));img.append(shape);}
  button.append(img,el("strong","",group.name),el("small","",group.count+"장"));
- button.addEventListener("click",()=>{activeGroup=group.id;renderCharacters();renderGallery();});
+ button.addEventListener("click",()=>{activeGroup=group.id;currentPage=1;renderCharacters();renderGallery();});
  return button;
 }
 function renderCharacters(){
@@ -21,16 +23,49 @@ function updateSelection(){
  $("selectionDownload").disabled=selected.size===0;
  $("selectionDownload").style.opacity=selected.size?"1":".5";
 }
+function pageButton(label,target,{disabled=false,current=false,accessibleLabel=label}={}){
+ const button=el("button","page-button",label);button.type="button";button.disabled=disabled;
+ button.setAttribute("aria-label",accessibleLabel);
+ if(current)button.setAttribute("aria-current","page");
+ button.onclick=()=>{
+  if(currentPage===target)return;
+  currentPage=target;
+  renderGallery();
+  const heading=$("galleryTitle");
+  heading.focus({preventScroll:true});
+  heading.scrollIntoView({block:"start",behavior:"auto"});
+ };
+ return button;
+}
+function renderPagination(totalPages){
+ const nav=$("galleryPagination");
+ nav.replaceChildren();nav.hidden=totalPages<=1;
+ if(totalPages<=1)return;
+ nav.append(pageButton("‹",currentPage-1,{disabled:currentPage===1,accessibleLabel:"이전 페이지"}));
+ // Keep navigation usable even with hundreds of images.
+ const pages=[...new Set([1,totalPages,...[currentPage-1,currentPage,currentPage+1].filter(n=>n>=1&&n<=totalPages)])].sort((a,b)=>a-b);
+ if(totalPages<=5){pages.splice(0,pages.length,...Array.from({length:totalPages},(_,i)=>i+1));}
+ let last=0;
+ for(const n of pages){
+  if(n-last>1){const dots=el("span","page-dots","…");dots.setAttribute("aria-hidden","true");nav.append(dots);}
+  nav.append(pageButton(String(n),n,{current:n===currentPage,accessibleLabel:n+"페이지"}));
+  last=n;
+ }
+ nav.append(pageButton("›",currentPage+1,{disabled:currentPage===totalPages,accessibleLabel:"다음 페이지"}));
+}
 function renderGallery(){
  const expression=$("expression").value,q=$("search").value.trim().toLocaleLowerCase();
  filtered=items.filter(it=>(!activeGroup||it.group===activeGroup)&&(!expression||it.label===expression)&&(!q||[it.character,it.english,it.label,it.filename].join(" ").toLocaleLowerCase().includes(q)));
  const group=groups.find(g=>g.id===activeGroup);
  $("galleryTitle").textContent=group?group.name+" "+(category==="GIF"?"GIF":"이미지"):({IMAGE:"모든 이미지",GIF:"모든 GIF",SPECIAL:"스페셜 이미지"}[category]);
- $("resultCount").textContent=filtered.length+"장의 이미지";
+ const totalPages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
+ currentPage=Math.min(totalPages,Math.max(1,currentPage));
+ const start=(currentPage-1)*PAGE_SIZE,end=Math.min(start+PAGE_SIZE,filtered.length);
+ $("resultCount").textContent=filtered.length+"장의 이미지"+(totalPages>1?" · "+(start+1)+"–"+end+"장 표시 ("+currentPage+"/"+totalPages+"페이지)":"");
  $("groupDownload").hidden=!group;
  if(group){$("groupDownload").href=group.zip;$("groupDownload").download=group.name+".zip";}
  const fragment=document.createDocumentFragment();
- for(const item of filtered){
+ for(const item of filtered.slice(start,end)){
   const tile=el("article","tile");if(selected.has(item.id))tile.classList.add("selected");
   const photo=el("button","tile-photo");photo.type="button";photo.setAttribute("aria-label",item.character+" "+item.label+" 확대 보기");photo.append(makeImg(item.format==="GIF"?item.url:item.thumb,item.character+" "+item.label));if(item.format==="GIF")photo.append(el("span","gif-label","GIF"));photo.addEventListener("click",()=>showPreview(item));
   const body=el("div","tile-body");body.append(el("span","tile-label",item.label),el("span","tile-character",item.character));
@@ -38,8 +73,8 @@ function renderGallery(){
   if(selecting){const checkbox=el("input","check");checkbox.type="checkbox";checkbox.checked=selected.has(item.id);checkbox.setAttribute("aria-label",item.character+" "+item.label+" 선택");checkbox.onchange=()=>{if(checkbox.checked)selected.add(item.id);else selected.delete(item.id);tile.classList.toggle("selected",checkbox.checked);updateSelection();};tile.append(checkbox);}
   fragment.append(tile);
  }
- if(!filtered.length)fragment.append(el("p","empty","조건에 맞는 이미지가 없습니다."));
- $("gallery").replaceChildren(fragment);updateSelection();
+ if(!filtered.length)fragment.append(el("p","empty",items.length?"조건에 맞는 이미지가 없습니다.":"아직 등록된 이미지가 없습니다. 검수를 마친 이미지부터 순차적으로 공개됩니다."));
+ $("gallery").replaceChildren(fragment);renderPagination(totalPages);updateSelection();
 }
 function showPreview(item){
  previewItem=item;shareFile=null;const token=++requestID;
@@ -60,15 +95,23 @@ function showPreview(item){
   }).catch(()=>{});
  }
 }
-function movePreview(step){const i=filtered.findIndex(x=>x.id===previewItem?.id);if(filtered[i+step])showPreview(filtered[i+step]);}
+let previewPageChanged=false;
+function movePreview(step){
+ const i=filtered.findIndex(x=>x.id===previewItem?.id),next=i+step;
+ if(!filtered[next])return;
+ const page=Math.floor(next/PAGE_SIZE)+1;
+ if(page!==currentPage){currentPage=page;previewPageChanged=true;renderGallery();}
+ showPreview(filtered[next]);
+}
 $("prev").onclick=()=>movePreview(-1);$("next").onclick=()=>movePreview(1);
 $("previewClose").onclick=()=>$("preview").close();
-$("preview").addEventListener("close",()=>{requestID++;previewItem=null;shareFile=null;});
+$("preview").addEventListener("close",()=>{requestID++;previewItem=null;shareFile=null;if(previewPageChanged){previewPageChanged=false;$("galleryTitle").scrollIntoView({block:"start",behavior:"auto"});$("galleryTitle").focus({preventScroll:true});}});
 $("preview").addEventListener("keydown",e=>{if(e.key==="ArrowLeft")movePreview(-1);if(e.key==="ArrowRight")movePreview(1);});
 $("preview").addEventListener("click",e=>{if(e.target===$("preview"))$("preview").close();});
 $("shareOne").onclick=async()=>{if(!shareFile)return;try{await navigator.share({files:[shareFile]});}catch(e){if(e.name!=="AbortError")alert("공유하지 못했습니다. 이미지 저장을 이용해 주세요.");}};
 $("helpOpen").onclick=()=>$("help").showModal();$("helpClose").onclick=()=>$("help").close();
-$("search").addEventListener("input",renderGallery);$("expression").addEventListener("change",renderGallery);
+const resetGalleryPage=()=>{currentPage=1;renderGallery();};
+$("search").addEventListener("input",resetGalleryPage);$("expression").addEventListener("change",resetGalleryPage);
 $("selectMode").onclick=()=>{selecting=!selecting;selected.clear();$("selectMode").textContent=selecting?"선택 모드 종료":"여러 장 선택";renderGallery();};
 $("clearSelection").onclick=()=>{selecting=false;selected.clear();$("selectMode").textContent="여러 장 선택";renderGallery();};
 const crcTable=Uint32Array.from({length:256},(_,i)=>{for(let j=0;j<8;j++)i=(i&1)?(0xedb88320^(i>>>1)):(i>>>1);return i>>>0;});
@@ -98,7 +141,7 @@ function switchCategory(next){
  if(!manifest||!manifest.categories[next])return;
  category=next;
  const data=manifest.categories[next];
- groups=data.groups;items=data.items;activeGroup="";filtered=[];selected.clear();selecting=false;
+ groups=data.groups;items=data.items;activeGroup="";filtered=[];currentPage=1;selected.clear();selecting=false;
  $("selectMode").textContent="여러 장 선택";$("search").value="";
  $("charactersSection").hidden=next==="SPECIAL";
  $("characterCount").textContent=groups.length+"명(팀)의 친구들";
@@ -117,8 +160,14 @@ $("noticeClose").onclick=()=>$("noticeDialog").close();
 $("noticeDialog").addEventListener("click",e=>{if(e.target===$("noticeDialog"))$("noticeDialog").close();});
 fetch("manifest.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{
  manifest=data;$("allDownload").href=data.allZip;
+ $("allDownload").hidden=!data.items.length;
+ if(!data.items.length)$("downloadHint").textContent="검수를 마친 이미지부터 순차적으로 공개됩니다.";
+ if(!data.main.length&&!data.groups.length){
+  $("heroArt").hidden=true;
+  $("heroArt").closest(".hero").classList.add("no-art");
+ }
  for(const name of ["IMAGE","GIF","SPECIAL"])$("count"+name).textContent=data.categories[name].items.length;
- $("noticeText").textContent=data.notice||"현재 등록된 공지가 없습니다.";
+ $("noticeText").textContent=data.notice.trim()?data.notice:"현재 등록된 공지가 없습니다.";
  if(data.main.length){
   $("heroArt").classList.add("custom-hero");
   $("heroArt").style.gridTemplateColumns="repeat("+data.main.length+",minmax(0,1fr))";
@@ -126,7 +175,8 @@ fetch("manifest.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error();return
   $("heroArt").removeAttribute("aria-hidden");
   for(const item of data.main){const card=el("div","main-card"),img=makeImg(item.url,item.alt);img.loading="eager";card.append(img);$("heroArt").append(card);}
  }else{
-  const heroGroups=[data.groups[1],data.groups[0],data.groups[5]].filter(Boolean);
+  const preferred=[data.groups[1],data.groups[0],data.groups[5],...data.groups].filter(Boolean);
+  const heroGroups=[...new Set(preferred)].slice(0,3);
   for(const group of heroGroups){const card=el("div","hero-card");const item=data.categories.IMAGE.items.find(it=>it.group===group.id&&it.label==="퇴근이다!")||data.categories.IMAGE.items.find(it=>it.group===group.id);const img=makeImg(item.thumb,"");img.loading="eager";card.append(img);$("heroArt").append(card);}
  }
  switchCategory("IMAGE");
