@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="시큐와 친구들의 캐릭터 이미지를 골라서 일상 대화에 사용해 보세요.">
+<meta name="theme-color" content="#f6f4ef">
+<title>시큐와 친구들 | SECU &amp; FRIENDS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="top-inner"><a class="brand" href="./"><span class="brand-mark">S<span>&amp;</span>F</span><span>SECU <span class="amp">&amp;</span> FRIENDS</span></a><button class="text-button" id="helpOpen">이용 방법 <span aria-hidden="true">?</span></button></div></header>
+<main>
+<section class="hero">
+  <div class="hero-copy"><p class="eyebrow">SECU &amp; FRIENDS</p><h1>오늘도 함께,<br><em>시큐와 친구들!</em></h1><p>마음을 전하고 싶을 때, 친구들을 골라보세요.</p><a class="primary all-download" id="allDownload" download="SECU-and-FRIENDS.zip" href="downloads/SECU-and-FRIENDS.zip"><span class="download-icon" aria-hidden="true">↓</span> 전체 이미지 다운로드</a><small>캐릭터별 폴더가 담긴 ZIP 파일</small></div>
+  <div class="hero-art" id="heroArt" aria-hidden="true"></div>
+</section>
+<section class="characters">
+  <div class="section-head"><h2>친구를 선택하세요</h2><p id="characterCount"></p></div>
+  <div id="characterList" class="character-list" aria-label="캐릭터 선택"></div>
+</section>
+<section class="gallery-section">
+  <div class="section-head gallery-head"><div><h2 id="galleryTitle">모든 이미지</h2><p id="resultCount" aria-live="polite"></p></div><a id="groupDownload" class="secondary" hidden download>캐릭터 전체 ↓</a></div>
+  <div class="filters"><div class="search-wrap"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="캐릭터 또는 표현 검색" aria-label="캐릭터 또는 표현 검색"></div><select id="expression" aria-label="표현 선택"><option value="">모든 표현</option></select><button id="selectMode" class="secondary" type="button">여러 장 선택</button></div>
+  <div id="gallery" class="gallery" aria-live="polite"><p>이미지를 불러오는 중입니다…</p></div>
+</section>
+</main>
+<footer><strong>SECU &amp; FRIENDS</strong><p>개인 제작 캐릭터 갤러리 · 카카오톡에서는 일반 이미지로 사용할 수 있습니다.</p></footer>
+<div id="selectionBar" class="selection-bar" hidden><span id="selectionCount"></span><button id="clearSelection" class="secondary">선택 취소</button><button id="selectionDownload" class="primary">선택 다운로드 ↓</button></div>
+<dialog id="preview" class="preview"><div class="dialog-top"><div><span id="previewCharacter" class="muted"></span><h2 id="previewTitle"></h2></div><button aria-label="미리보기 닫기" class="close" id="previewClose">×</button></div><div class="preview-stage"><button aria-label="이전 이미지" id="prev" class="nav prev">‹</button><img id="previewImage" alt=""><button aria-label="다음 이미지" id="next" class="nav next">›</button></div><div id="previewIndex" class="preview-index"></div><div class="dialog-actions"><a id="downloadOne" class="primary" download>이미지 저장 ↓</a><button id="shareOne" class="secondary" hidden>공유</button></div><p class="hint">카카오톡에서 바로 저장되지 않으면 외부 브라우저로 열거나 이미지를 길게 누르세요.</p></dialog>
+<dialog id="help" class="help"><div class="dialog-top"><h2>이미지 사용 방법</h2><button class="close" id="helpClose" aria-label="이용 방법 닫기">×</button></div><h3>한 장씩 사용하기</h3><ol><li>원하는 캐릭터와 표현을 선택하세요.</li><li>이미지를 눌러 확대하고 이미지 저장을 누르세요.</li><li>카카오톡 사진 첨부에서 저장한 파일을 선택하세요.</li></ol><h3>한 번에 받기</h3><ol><li>전체 이미지 또는 캐릭터 전체를 다운로드하세요.</li><li>스마트폰 파일 관리 앱에서 ZIP을 압축 해제하세요.</li><li>안드로이드는 필요하면 압축 해제한 캐릭터 폴더를 Pictures 폴더로 이동하세요. 갤러리 앨범 표시는 기기에 따라 다릅니다.</li><li>아이폰은 파일 앱에서 압축을 풀고 원하는 이미지를 사진 앱에 저장하세요. 폴더별 앨범은 자동 생성되지 않습니다.</li></ol><p class="hint">정식 카카오톡 이모티콘이 아닌 일반 이미지입니다.</p></dialog>
+<script src="app.js" defer></script>
+</body>
+</html>
