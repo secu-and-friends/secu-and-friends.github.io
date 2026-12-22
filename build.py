@@ -46,36 +46,108 @@ def export_image(path,dest):
     im.thumbnail((max(480,int(max(im.size)*.82)),)*2,Image.Resampling.LANCZOS)
     im.save(dest,"PNG",optimize=True)
   return im.size
+
+STATIC_EXT = {".png", ".jpg", ".jpeg", ".webp"}
+IMAGE_EXT = STATIC_EXT | {".gif"}
+def natural_key(path):
+ return tuple((1,int(x)) if x.isdigit() else (0,x.casefold()) for x in re.split(r"(\d+)",str(path)))
+def gif_forever(src,dest):
+ # Parse GIF blocks to change only animation loop metadata, without altering frames.
+ data=bytearray(src.read_bytes())
+ if data[:6] not in (b"GIF87a",b"GIF89a"): raise ValueError(f"Invalid GIF: {src}")
+ pos=13+(3*2**((data[10]&7)+1) if data[10]&128 else 0)
+ start=pos
+ found=False
+ def skip_blocks(p):
+  while data[p]:
+   p+=1+data[p]
+  return p+1
+ while pos<len(data):
+  marker=data[pos]; pos+=1
+  if marker==0x3b: break
+  if marker==0x2c:
+   packed=data[pos+8]; pos+=9
+   if packed&128: pos+=3*2**((packed&7)+1)
+   pos+=1
+   pos=skip_blocks(pos)
+  elif marker==0x21:
+   label=data[pos]; pos+=1
+   if label==0xff and data[pos]==11 and bytes(data[pos+1:pos+12]) in (b"NETSCAPE2.0",b"ANIMEXTS1.0"):
+    q=pos+12
+    if data[q]==3 and data[q+1]==1:
+     data[q+2:q+4]=b"\x00\x00"
+     found=True
+   pos=skip_blocks(pos)
+  else: raise ValueError(f"Unknown GIF block in {src}")
+ if not found:
+  data[0:6]=b"GIF89a"
+  data[start:start]=b"\x21\xff\x0bNETSCAPE2.0\x03\x01\x00\x00\x00"
+ dest.write_bytes(data)
+def export_asset(src,dest,main=False):
+ dest.parent.mkdir(parents=True,exist_ok=True)
+ if src.suffix.lower()==".gif":
+  with Image.open(src) as im: size=im.size
+  if main: gif_forever(src,dest)
+  else: shutil.copyfile(src,dest)
+  return size
+ return export_image(src,dest)
+def add_item(path,folder,ko,en,index,i,category):
+ ext=".gif" if path.suffix.lower()==".gif" else ".png"
+ dest=OUT/"media"/folder/(path.stem+ext)
+ if dest.exists(): raise ValueError(f"Duplicate file name: {path}")
+ w,h=export_asset(path,dest)
+ thumb=OUT/"thumbs"/str(index)/f"{i:04d}.webp"
+ thumb.parent.mkdir(parents=True,exist_ok=True)
+ with Image.open(dest) as im:
+  im=im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
+  im.thumbnail((320,480),Image.Resampling.LANCZOS)
+  im.save(thumb,"WEBP",quality=85,method=4)
+ return {"id":f"{index}-{i}","group":str(index),"character":ko,"english":en,"label":label_for(path.name) if category!="SPECIAL" else path.stem.replace("_"," "),"folder":folder,"filename":dest.name,"url":url(dest.relative_to(OUT)),"thumb":url(thumb.relative_to(OUT)),"relative_path":dest.relative_to(OUT).as_posix(),"width":w,"height":h,"size":dest.stat().st_size,"category":category,"format":"GIF" if ext==".gif" else "PNG"}
 if OUT.exists(): shutil.rmtree(OUT)
 shutil.copytree(ROOT/"site",OUT)
 (OUT/"downloads").mkdir()
-groups=[]; all_items=[]
+categories={name:{"groups":[],"items":[],"zip":f"downloads/SECU-and-FRIENDS-{name}.zip"} for name in ("IMAGE","GIF","SPECIAL")}
 known={folder for folder,_,_ in CHARACTERS}
-extra=[(p.name,p.name,"") for p in sorted(SOURCE.iterdir()) if p.is_dir() and p.name not in known]
-for index,(folder,ko,en) in enumerate(CHARACTERS+extra,1):
+extras=[(p.name,p.name,"") for p in sorted(SOURCE.iterdir(),key=natural_key) if p.is_dir() and p.name not in known and p.name.upper() not in {"MAIN","SPECIAL"}] if SOURCE.exists() else []
+for index,(folder,ko,en) in enumerate(CHARACTERS+extras,1):
  directory=SOURCE/folder
- if not directory.exists(): continue
- items=[]
+ if not directory.is_dir(): continue
+ by_category={"IMAGE":[],"GIF":[]}
  for i,path in enumerate(sorted(directory.iterdir(),key=lambda p:p.name),1):
-  if not path.is_file() or path.suffix.lower() not in {".png",".jpg",".jpeg",".webp"}: continue
-  dest=OUT/"media"/folder/(path.stem+".png")
-  if dest.exists(): raise ValueError(f"Duplicate file name: {path}")
-  dest.parent.mkdir(parents=True,exist_ok=True)
-  w,h=export_image(path,dest)
-  thumb=OUT/"thumbs"/f"{index:02d}"/f"{i:04d}.webp"
-  thumb.parent.mkdir(parents=True,exist_ok=True)
-  with Image.open(dest) as im:
-   im.thumbnail((320,480),Image.Resampling.LANCZOS)
-   im.save(thumb,"WEBP",quality=85,method=4)
-  item={"id":f"{index}-{i}","group":str(index),"character":ko,"english":en,"label":label_for(path.name),"folder":folder,"filename":dest.name,"url":url(dest.relative_to(OUT)),"thumb":url(thumb.relative_to(OUT)),"relative_path":dest.relative_to(OUT).as_posix(),"width":w,"height":h,"size":dest.stat().st_size}
-  items.append(item)
- if not items: continue
- items.sort(key=lambda x:(ORDER.get(x["label"],99),x["label"],x["filename"]))
- zipname=f"character-{index:02d}.zip"
- zip_for(items,OUT/"downloads"/zipname)
- groups.append({"id":str(index),"name":ko,"english":en,"folder":folder,"thumb":items[0]["thumb"],"count":len(items),"zip":"downloads/"+zipname})
- all_items.extend(items)
+  if not path.is_file() or path.suffix.lower() not in IMAGE_EXT: continue
+  cat="GIF" if path.suffix.lower()==".gif" else "IMAGE"
+  by_category[cat].append(add_item(path,folder,ko,en,index,i,cat))
+ for cat,items in by_category.items():
+  if not items: continue
+  items.sort(key=lambda x:(ORDER.get(x["label"],99),x["label"],x["filename"]))
+  zipname=f"character-{index:02d}-{cat}.zip"
+  zip_for(items,OUT/"downloads"/zipname)
+  categories[cat]["groups"].append({"id":str(index),"name":ko,"english":en,"folder":folder,"thumb":items[0]["thumb"],"count":len(items),"zip":"downloads/"+zipname})
+  categories[cat]["items"].extend(items)
+special=SOURCE/"SPECIAL"
+if special.is_dir():
+ for i,path in enumerate(sorted(special.rglob("*"),key=natural_key),1):
+  if path.is_file() and path.suffix.lower() in IMAGE_EXT:
+   folder=path.parent.relative_to(SOURCE).as_posix()
+   categories["SPECIAL"]["items"].append(add_item(path,folder,"스페셜","SPECIAL","special",i,"SPECIAL"))
+main=[]
+main_folder=SOURCE/"MAIN"
+if main_folder.is_dir():
+ paths=sorted((p for p in main_folder.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXT),key=natural_key)
+ for i,path in enumerate(paths[:3],1):
+  dest=OUT/"hero"/(f"{i}"+(".gif" if path.suffix.lower()==".gif" else ".png"))
+  w,h=export_asset(path,dest,main=True)
+  main.append({"url":url(dest.relative_to(OUT)),"width":w,"height":h,"alt":path.stem})
+all_items=[]
+for cat,data in categories.items():
+ zip_for(data["items"],OUT/data["zip"])
+ all_items.extend(data["items"])
 zip_for(all_items,OUT/"downloads"/"SECU-and-FRIENDS.zip")
-manifest={"groups":groups,"items":all_items,"allZip":"downloads/SECU-and-FRIENDS.zip"}
+notice_path=ROOT/"NOTICE"/"Notice.txt"
+notice=""
+if notice_path.is_file():
+ raw=notice_path.read_bytes()
+ notice=raw.decode("utf-16" if raw.startswith((b"\xff\xfe",b"\xfe\xff")) else "utf-8-sig")
+manifest={"categories":categories,"groups":categories["IMAGE"]["groups"],"items":all_items,"allZip":"downloads/SECU-and-FRIENDS.zip","main":main,"notice":notice}
 (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False),encoding="utf-8")
-print(f"Built {len(all_items)} images, {len(groups)} character folders.")
+print(f"Built {len(all_items)} images: "+", ".join(f"{cat} {len(data['items'])}" for cat,data in categories.items())+f"; main {len(main)}.")
