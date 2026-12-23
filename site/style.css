@@ -34,3 +34,26 @@ dialog{border:0;max-height:93dvh;max-width:calc(100% - 24px);background:#fff;col
 .hero.no-art{grid-template-columns:1fr;min-height:0;padding-block:36px}
 .example-label{display:inline-block;font-size:11px;font-weight:800;color:#397b73;background:#e1efe8;border-radius:6px;padding:4px 8px;margin:0 0 7px}
 @media(max-width:560px){.hero.no-art{padding:23px 17px}}
+
+/* V1.2 — approved hero and per-image hearts. */
+.hero,.hero.has-custom-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:34px;min-height:0;padding:30px 35px 34px}
+.hero-copy{display:grid!important;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);grid-template-areas:"eyebrow eyebrow" "heading download";gap:23px 24px;align-items:center;min-width:0}
+.hero-copy>.eyebrow{grid-area:eyebrow;margin:0;justify-self:start}
+.hero-heading{grid-area:heading;text-align:center;min-width:0;padding:4px 0 10px}
+.hero .hero-heading h1{font-size:clamp(35px,6.1vw,76px);line-height:1.14;letter-spacing:-.065em;color:#397b73;margin:0 0 18px;overflow-wrap:normal;word-break:keep-all}
+.hero-heading p{font-size:clamp(15px,1.65vw,19.5px);color:#465f62;margin:0;line-height:1.55;word-break:keep-all}
+.hero-download{grid-area:download;text-align:center;justify-self:center;min-width:0;max-width:100%}
+.hero-download .all-download{width:auto;max-width:100%;font-size:13px;min-height:44px;padding:9px 12px;white-space:normal;gap:5px;word-break:keep-all}
+.hero-download .download-icon{font-size:19px}.hero-download small{font-size:11px;margin:7px 0 0;line-height:1.45;word-break:keep-all}
+.hero-art.custom-hero{height:clamp(210px,40vw,470px);padding:0;gap:10px;min-width:0}
+.hero-art .main-card{height:100%;min-width:0;min-height:0;background:#fff;border-radius:13px}
+.hero-art .main-card img{width:100%;height:100%;min-width:0;max-height:none;object-fit:contain}
+.hero.no-art{min-height:0;padding:30px 35px;gap:0}
+.tile-name-row{display:flex;justify-content:space-between;align-items:center;gap:3px;min-width:0;margin:2px 0 5px;min-height:32px}
+.tile-name-row .tile-character{margin:0;min-width:0;overflow-wrap:anywhere}
+.like-button{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:40px;min-height:35px;padding:3px 2px;border:0;border-radius:6px;background:transparent;color:#667875;font-weight:700;font-size:12px;font-variant-numeric:tabular-nums;flex-shrink:0;white-space:nowrap}
+.like-button .heart{font-family:Arial,sans-serif;font-size:23px;line-height:1;font-weight:400}.like-button[aria-pressed=true]{color:#d94564}.like-button:hover:not(:disabled){background:#fbf1f4}.like-button:disabled{cursor:default;opacity:.65}
+.like-note,.like-status{color:var(--muted);font-size:11px;margin:12px 0 0;text-align:right;line-height:1.5}.like-status{color:#96503d}
+@media(max-width:760px){.hero,.hero.has-custom-hero{padding:24px 20px 22px;gap:25px}.hero-copy{gap:18px 15px}.hero .hero-heading h1{font-size:clamp(32px,6.7vw,56px)}.hero-download .all-download{font-size:12px;padding:9px 7px}}
+@media(max-width:560px){.hero,.hero.has-custom-hero,.hero.no-art{padding:20px 13px 12px;gap:22px;border-radius:19px}.hero-copy{grid-template-columns:minmax(0,1fr);grid-template-areas:"eyebrow" "heading" "download";gap:24px}.hero-heading{padding:8px 0 0}.hero .hero-heading h1{font-size:clamp(30px,10.4vw,52px);margin:0 0 12px}.hero-heading p{font-size:clamp(13px,3.7vw,17px)}.hero-download{margin-bottom:1px}.hero-download .all-download{font-size:12px;padding:8px 12px;min-height:40px}.hero-download small{font-size:10px;margin-top:6px}.hero-art.custom-hero{height:clamp(125px,48vw,285px);gap:5px}.hero-art .main-card{border-radius:9px}.tile-name-row{margin:0 0 3px;gap:1px}.like-button{min-width:34px;font-size:11px;padding:2px 1px;gap:1px}.like-button .heart{font-size:21px}}
+@media(pointer:coarse){.like-button{min-height:44px;min-width:44px}}

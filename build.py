@@ -102,7 +102,7 @@ def add_item(path,folder,ko,en,index,i,category):
   im=im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
   im.thumbnail((320,480),Image.Resampling.LANCZOS)
   im.save(thumb,"WEBP",quality=85,method=4)
- return {"id":f"{index}-{i}","group":str(index),"character":ko,"english":en,"label":label_for(path.name) if category!="SPECIAL" else path.stem.replace("_"," "),"folder":folder,"filename":dest.name,"url":url(dest.relative_to(OUT)),"thumb":url(thumb.relative_to(OUT)),"relative_path":dest.relative_to(OUT).as_posix(),"width":w,"height":h,"size":dest.stat().st_size,"category":category,"format":"GIF" if ext==".gif" else "PNG"}
+ return {"id":f"{index}-{i}","like_key":unicodedata.normalize("NFC",path.relative_to(SOURCE).as_posix()),"group":str(index),"character":ko,"english":en,"label":label_for(path.name) if category!="SPECIAL" else path.stem.replace("_"," "),"folder":folder,"filename":dest.name,"url":url(dest.relative_to(OUT)),"thumb":url(thumb.relative_to(OUT)),"relative_path":dest.relative_to(OUT).as_posix(),"width":w,"height":h,"size":dest.stat().st_size,"category":category,"format":"GIF" if ext==".gif" else "PNG"}
 if OUT.exists(): shutil.rmtree(OUT)
 shutil.copytree(ROOT/"site",OUT)
 (OUT/"downloads").mkdir()
@@ -142,7 +142,13 @@ all_items=[]
 for cat,data in categories.items():
  zip_for(data["items"],OUT/data["zip"])
  all_items.extend(data["items"])
-zip_for(all_items,OUT/"downloads"/"SECU-and-FRIENDS.zip")
+keys=[item["like_key"] for item in all_items]
+if len(keys)!=len(set(keys)):
+ raise ValueError("Duplicate image like key after Unicode normalization")
+if any(len(key)>512 for key in keys):
+ raise ValueError("Image path must be 512 characters or less")
+# MAIN is hero-only; SPECIAL has its own independent archive.
+zip_for(categories["IMAGE"]["items"]+categories["GIF"]["items"],OUT/"downloads"/"SECU-and-FRIENDS.zip")
 notice_path=ROOT/"NOTICE"/"Notice.txt"
 notice=""
 if notice_path.is_file():

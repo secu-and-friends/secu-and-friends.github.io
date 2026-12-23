@@ -68,13 +68,13 @@ function renderGallery(){
  for(const item of filtered.slice(start,end)){
   const tile=el("article","tile");if(selected.has(item.id))tile.classList.add("selected");
   const photo=el("button","tile-photo");photo.type="button";photo.setAttribute("aria-label",item.character+" "+item.label+" 확대 보기");photo.append(makeImg(item.format==="GIF"?item.url:item.thumb,item.character+" "+item.label));if(item.format==="GIF")photo.append(el("span","gif-label","GIF"));photo.addEventListener("click",()=>showPreview(item));
-  const body=el("div","tile-body");body.append(el("span","tile-label",item.label),el("span","tile-character",item.character));
+  const body=el("div","tile-body");const nameRow=el("div","tile-name-row");nameRow.append(el("span","tile-character",item.character),window.SecuLikes.makeButton(item));body.append(el("span","tile-label",item.label),nameRow);
   const a=el("a","mini-save","저장 ↓");a.href=item.url;a.download=item.filename;a.setAttribute("aria-label",item.character+" "+item.label+" 이미지 저장");body.append(a);tile.append(photo,body);
   if(selecting){const checkbox=el("input","check");checkbox.type="checkbox";checkbox.checked=selected.has(item.id);checkbox.setAttribute("aria-label",item.character+" "+item.label+" 선택");checkbox.onchange=()=>{if(checkbox.checked)selected.add(item.id);else selected.delete(item.id);tile.classList.toggle("selected",checkbox.checked);updateSelection();};tile.append(checkbox);}
   fragment.append(tile);
  }
  if(!filtered.length)fragment.append(el("p","empty",items.length?"조건에 맞는 이미지가 없습니다.":"아직 등록된 이미지가 없습니다. 검수를 마친 이미지부터 순차적으로 공개됩니다."));
- $("gallery").replaceChildren(fragment);renderPagination(totalPages);updateSelection();
+ $("gallery").replaceChildren(fragment);renderPagination(totalPages);updateSelection();window.SecuLikes.loadPage(filtered.slice(start,end));
 }
 function showPreview(item){
  previewItem=item;shareFile=null;const token=++requestID;
@@ -144,7 +144,6 @@ function switchCategory(next){
  groups=data.groups;items=data.items;activeGroup="";filtered=[];currentPage=1;selected.clear();selecting=false;
  $("selectMode").textContent="여러 장 선택";$("search").value="";
  $("charactersSection").hidden=next==="SPECIAL";
- $("characterCount").textContent=groups.length+"명(팀)의 친구들";
  $("categoryDownload").href=data.zip;
  $("categoryDownload").download="SECU-and-FRIENDS-"+next+".zip";
  $("categoryDownload").hidden=!items.length;
@@ -160,9 +159,10 @@ $("noticeClose").onclick=()=>$("noticeDialog").close();
 $("noticeDialog").addEventListener("click",e=>{if(e.target===$("noticeDialog"))$("noticeDialog").close();});
 fetch("manifest.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{
  manifest=data;$("allDownload").href=data.allZip;
- $("allDownload").hidden=!data.items.length;
- if(!data.items.length)$("downloadHint").textContent="검수를 마친 이미지부터 순차적으로 공개됩니다.";
- if(!data.main.length&&!data.groups.length){
+ const regularCount=data.categories.IMAGE.items.length+data.categories.GIF.items.length;
+ $("allDownload").hidden=!regularCount;
+ if(!regularCount)$("downloadHint").textContent="검수를 마친 이미지부터 순차적으로 공개됩니다.";
+ if(!data.main.length){
   $("heroArt").hidden=true;
   $("heroArt").closest(".hero").classList.add("no-art");
  }
@@ -174,10 +174,6 @@ fetch("manifest.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error();return
   $("heroArt").closest(".hero").classList.add("has-custom-hero");
   $("heroArt").removeAttribute("aria-hidden");
   for(const item of data.main){const card=el("div","main-card"),img=makeImg(item.url,item.alt);img.loading="eager";card.append(img);$("heroArt").append(card);}
- }else{
-  const preferred=[data.groups[1],data.groups[0],data.groups[5],...data.groups].filter(Boolean);
-  const heroGroups=[...new Set(preferred)].slice(0,3);
-  for(const group of heroGroups){const card=el("div","hero-card");const item=data.categories.IMAGE.items.find(it=>it.group===group.id&&it.label==="퇴근이다!")||data.categories.IMAGE.items.find(it=>it.group===group.id);const img=makeImg(item.thumb,"");img.loading="eager";card.append(img);$("heroArt").append(card);}
  }
  switchCategory("IMAGE");
 }).catch(()=>{$("gallery").replaceChildren(el("p","empty","이미지를 불러오지 못했습니다. 잠시 후 새로고침해 주세요."));});
