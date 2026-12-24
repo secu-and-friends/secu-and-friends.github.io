@@ -1,6 +1,6 @@
 from pathlib import Path
 from urllib.parse import quote
-import shutil, json, re, unicodedata, hashlib
+import shutil, json, re, unicodedata, hashlib, subprocess, os
 from PIL import Image, ImageOps
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "_site"
@@ -47,6 +47,34 @@ STATIC_EXT = {".png", ".jpg", ".jpeg", ".webp"}
 IMAGE_EXT = STATIC_EXT | {".gif"}
 def natural_key(path):
  return tuple((1,int(x)) if x.isdigit() else (0,x.casefold()) for x in re.split(r"(\d+)",str(path)))
+def special_upload_order(paths):
+ # GitHub Pages checkout is shallow by default. Obtain history only when needed.
+ # Git first-parent order follows published main-branch commits, not filenames or mtime.
+ fallback=sorted(paths,key=natural_key)
+ if not paths: return fallback
+ def git(*args):
+  return subprocess.check_output(["git","-C",str(ROOT),*args],stderr=subprocess.PIPE)
+ try:
+  repo=Path(os.fsdecode(git("rev-parse","--show-toplevel").strip())).resolve()
+ except (OSError,subprocess.CalledProcessError):
+  if os.environ.get("GITHUB_ACTIONS")=="true": raise
+  return fallback
+ if repo!=ROOT:
+  if os.environ.get("GITHUB_ACTIONS")=="true": raise RuntimeError("Unexpected Git checkout root")
+  return fallback
+ if git("rev-parse","--is-shallow-repository").strip()==b"true":
+  if os.environ.get("GITHUB_ACTIONS")=="true":
+   # The checked-out repository already has read access via actions/checkout.
+   subprocess.run(["git","-C",str(ROOT),"fetch","--unshallow","--no-tags","origin"],check=True)
+  else:
+   print("WARNING: Shallow history; local SPECIAL order falls back to filenames.")
+   return fallback
+ events=git("log","--first-parent","--diff-merges=first-parent","--reverse","--format=",
+            "--name-only","-z","--diff-filter=A","--no-renames","--","images/SPECIAL/")
+ # An unchanged path retains its original slot; deleted/re-added paths get a new slot.
+ order={os.fsdecode(name):i for i,name in enumerate(events.split(b"\0")) if name}
+ return sorted(fallback,key=lambda p:(order.get(p.relative_to(ROOT).as_posix(),len(events)),natural_key(p)))
+
 def gif_forever(src,dest):
  # Parse GIF blocks to change only animation loop metadata, without altering frames.
  data=bytearray(src.read_bytes())
@@ -120,13 +148,20 @@ def add_item(path,folder,ko,en,index,i,category):
  dest=OUT/"media"/folder/(path.stem+ext)
  if dest.exists(): raise ValueError(f"Duplicate file name: {path}")
  w,h=export_asset(path,dest)
- thumb=OUT/"thumbs"/str(index)/f"{i:04d}.webp"
- thumb.parent.mkdir(parents=True,exist_ok=True)
+ # The URL must not refer to a different image after insertion or deletion.
+ # Fingerprint the actual rendered thumbnail bytes, independent of item order.
+ from io import BytesIO
  with Image.open(dest) as im:
   im=im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
   im.thumbnail((320,480),Image.Resampling.LANCZOS)
-  im.save(thumb,"WEBP",quality=85,method=4)
- return {"id":f"{index}-{i}","like_key":unicodedata.normalize("NFC",path.relative_to(SOURCE).as_posix()),"group":str(index),"character":ko,"english":en,"label":label_for(path.name) if category!="SPECIAL" else path.stem.replace("_"," "),"folder":folder,"filename":dest.name,"url":url(dest.relative_to(OUT)),"thumb":url(thumb.relative_to(OUT)),"relative_path":dest.relative_to(OUT).as_posix(),"width":w,"height":h,"size":dest.stat().st_size,"category":category,"format":"GIF" if ext==".gif" else "PNG","ios_original":ios_original(path,dest)}
+  buffer=BytesIO()
+  im.save(buffer,"WEBP",quality=85,method=4)
+ thumb_bytes=buffer.getvalue()
+ thumb=OUT/"thumbs"/str(index)/(hashlib.sha256(thumb_bytes).hexdigest()+".webp")
+ thumb.parent.mkdir(parents=True,exist_ok=True)
+ if not thumb.exists(): thumb.write_bytes(thumb_bytes)
+ asset_url=url(dest.relative_to(OUT))+"?v="+sha256_file(dest)[:24]
+ return {"id":f"{index}-{i}","like_key":unicodedata.normalize("NFC",path.relative_to(SOURCE).as_posix()),"group":str(index),"character":ko,"english":en,"label":label_for(path.name) if category!="SPECIAL" else path.stem.replace("_"," "),"folder":folder,"filename":dest.name,"url":asset_url,"thumb":url(thumb.relative_to(OUT)),"relative_path":dest.relative_to(OUT).as_posix(),"width":w,"height":h,"size":dest.stat().st_size,"category":category,"format":"GIF" if ext==".gif" else "PNG","ios_original":ios_original(path,dest)}
 if OUT.exists(): shutil.rmtree(OUT)
 shutil.copytree(ROOT/"site",OUT)
 categories={name:{"groups":[],"items":[]} for name in ("IMAGE","GIF","SPECIAL")}
@@ -147,10 +182,10 @@ for index,(folder,ko,en) in enumerate(CHARACTERS+extras,1):
   categories[cat]["items"].extend(items)
 special=SOURCE/"SPECIAL"
 if special.is_dir():
- for i,path in enumerate(sorted(special.rglob("*"),key=natural_key),1):
-  if path.is_file() and path.suffix.lower() in IMAGE_EXT:
-   folder=path.parent.relative_to(SOURCE).as_posix()
-   categories["SPECIAL"]["items"].append(add_item(path,folder,"스페셜","SPECIAL","special",i,"SPECIAL"))
+ special_paths=[p for p in special.rglob("*") if p.is_file() and p.suffix.lower() in IMAGE_EXT]
+ for i,path in enumerate(special_upload_order(special_paths),1):
+  folder=path.parent.relative_to(SOURCE).as_posix()
+  categories["SPECIAL"]["items"].append(add_item(path,folder,"스페셜","SPECIAL","special",i,"SPECIAL"))
 main=[]
 main_folder=SOURCE/"MAIN"
 if main_folder.is_dir():
