@@ -62,8 +62,6 @@ function renderGallery(){
  currentPage=Math.min(totalPages,Math.max(1,currentPage));
  const start=(currentPage-1)*PAGE_SIZE,end=Math.min(start+PAGE_SIZE,filtered.length);
  $("resultCount").textContent=filtered.length+"장의 이미지"+(totalPages>1?" · "+(start+1)+"–"+end+"장 표시 ("+currentPage+"/"+totalPages+"페이지)":"");
- $("groupDownload").hidden=!group;
- if(group){$("groupDownload").href=group.zip;$("groupDownload").download=group.name+".zip";}
  const fragment=document.createDocumentFragment();
  for(const item of filtered.slice(start,end)){
   const tile=el("article","tile");if(selected.has(item.id))tile.classList.add("selected");
@@ -146,10 +144,6 @@ function switchCategory(next){
  groups=data.groups;items=data.items;activeGroup="";filtered=[];currentPage=1;selected.clear();selecting=false;
  $("selectMode").textContent="여러 장 선택";$("search").value="";
  $("charactersSection").hidden=next==="SPECIAL";
- $("categoryDownload").href=data.zip;
- $("categoryDownload").download="SECU-and-FRIENDS-"+next+".zip";
- $("categoryDownload").hidden=!items.length;
- $("categoryDownload").textContent=next+" 전체 ↓";
  document.querySelectorAll("[data-category]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.category===next)));
  $("expression").replaceChildren(new Option("모든 표현",""));
  for(const exp of new Set(items.map(it=>it.label)))$("expression").append(new Option(exp,exp));
@@ -160,10 +154,7 @@ $("noticeOpen").onclick=()=>$("noticeDialog").showModal();
 $("noticeClose").onclick=()=>$("noticeDialog").close();
 $("noticeDialog").addEventListener("click",e=>{if(e.target===$("noticeDialog"))$("noticeDialog").close();});
 fetch("manifest.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{
- manifest=data;$("allDownload").href=data.allZip;
- const regularCount=data.categories.IMAGE.items.length+data.categories.GIF.items.length;
- $("allDownload").hidden=!regularCount;
- if(!regularCount)$("downloadHint").textContent="검수를 마친 이미지부터 순차적으로 공개됩니다.";
+ manifest=data;
  if(!data.main.length){
   $("heroArt").hidden=true;
   $("heroArt").closest(".hero").classList.add("no-art");

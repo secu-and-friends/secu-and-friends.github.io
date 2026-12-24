@@ -1,6 +1,6 @@
 from pathlib import Path
 from urllib.parse import quote
-import shutil, json, re, zipfile, unicodedata, hashlib
+import shutil, json, re, unicodedata, hashlib
 from PIL import Image, ImageOps
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "_site"
@@ -26,10 +26,6 @@ def label_for(name):
   if parts and re.fullmatch(r"\d+",parts[-1]): parts.pop()
   if parts: stem=" ".join(parts)
  return LABELS.get(stem,stem)
-def zip_for(items, dest):
- with zipfile.ZipFile(dest,"w",zipfile.ZIP_DEFLATED,compresslevel=5) as z:
-  for item in items:
-   z.write(OUT / item["relative_path"], "SECU & FRIENDS/"+item["folder"]+"/"+item["filename"])
 def export_image(path,dest):
  # Preserve the actual artwork and original aspect ratio; only scale for mobile delivery.
  with Image.open(path) as im:
@@ -99,7 +95,7 @@ def sha256_file(path):
  return digest.hexdigest()
 
 def ios_original(path,dest):
- # The gallery, PC/Android links and ZIP archives retain their existing optimized assets.
+ # The gallery, PC/Android links and manually selected ZIP downloads retain their existing optimized assets.
  # Only single-image iOS save/share uses these byte-preserved PNG/GIF originals.
  original=path.suffix.lower() in {".png",".gif"}
  source=path if original else dest
@@ -133,8 +129,7 @@ def add_item(path,folder,ko,en,index,i,category):
  return {"id":f"{index}-{i}","like_key":unicodedata.normalize("NFC",path.relative_to(SOURCE).as_posix()),"group":str(index),"character":ko,"english":en,"label":label_for(path.name) if category!="SPECIAL" else path.stem.replace("_"," "),"folder":folder,"filename":dest.name,"url":url(dest.relative_to(OUT)),"thumb":url(thumb.relative_to(OUT)),"relative_path":dest.relative_to(OUT).as_posix(),"width":w,"height":h,"size":dest.stat().st_size,"category":category,"format":"GIF" if ext==".gif" else "PNG","ios_original":ios_original(path,dest)}
 if OUT.exists(): shutil.rmtree(OUT)
 shutil.copytree(ROOT/"site",OUT)
-(OUT/"downloads").mkdir()
-categories={name:{"groups":[],"items":[],"zip":f"downloads/SECU-and-FRIENDS-{name}.zip"} for name in ("IMAGE","GIF","SPECIAL")}
+categories={name:{"groups":[],"items":[]} for name in ("IMAGE","GIF","SPECIAL")}
 known={folder for folder,_,_ in CHARACTERS}
 extras=[(p.name,p.name,"") for p in sorted(SOURCE.iterdir(),key=natural_key) if p.is_dir() and p.name not in known and p.name.upper() not in {"MAIN","SPECIAL","TITLE"}] if SOURCE.exists() else []
 for index,(folder,ko,en) in enumerate(CHARACTERS+extras,1):
@@ -148,9 +143,7 @@ for index,(folder,ko,en) in enumerate(CHARACTERS+extras,1):
  for cat,items in by_category.items():
   if not items: continue
   items.sort(key=lambda x:(ORDER.get(x["label"],99),x["label"],x["filename"]))
-  zipname=f"character-{index:02d}-{cat}.zip"
-  zip_for(items,OUT/"downloads"/zipname)
-  categories[cat]["groups"].append({"id":str(index),"name":ko,"english":en,"folder":folder,"thumb":items[0]["thumb"],"count":len(items),"zip":"downloads/"+zipname})
+  categories[cat]["groups"].append({"id":str(index),"name":ko,"english":en,"folder":folder,"thumb":items[0]["thumb"],"count":len(items)})
   categories[cat]["items"].extend(items)
 special=SOURCE/"SPECIAL"
 if special.is_dir():
@@ -186,20 +179,17 @@ if title_folder.is_dir():
 (OUT/"title-catalog.json").write_text(json.dumps({"titles":titles},ensure_ascii=False),encoding="utf-8")
 all_items=[]
 for cat,data in categories.items():
- zip_for(data["items"],OUT/data["zip"])
  all_items.extend(data["items"])
 keys=[item["like_key"] for item in all_items]
 if len(keys)!=len(set(keys)):
  raise ValueError("Duplicate image like key after Unicode normalization")
 if any(len(key)>512 for key in keys):
  raise ValueError("Image path must be 512 characters or less")
-# MAIN is hero-only; SPECIAL has its own independent archive.
-zip_for(categories["IMAGE"]["items"]+categories["GIF"]["items"],OUT/"downloads"/"SECU-and-FRIENDS.zip")
 notice_path=ROOT/"NOTICE"/"Notice.txt"
 notice=""
 if notice_path.is_file():
  raw=notice_path.read_bytes()
  notice=raw.decode("utf-16" if raw.startswith((b"\xff\xfe",b"\xfe\xff")) else "utf-8-sig")
-manifest={"categories":categories,"groups":categories["IMAGE"]["groups"],"items":all_items,"allZip":"downloads/SECU-and-FRIENDS.zip","main":main,"notice":notice}
+manifest={"categories":categories,"groups":categories["IMAGE"]["groups"],"items":all_items,"main":main,"notice":notice}
 (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False),encoding="utf-8")
 print(f"Built {len(all_items)} images: "+", ".join(f"{cat} {len(data['items'])}" for cat,data in categories.items())+f"; main {len(main)}.")
