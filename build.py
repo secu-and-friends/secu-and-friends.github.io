@@ -14,7 +14,6 @@ CHARACTERS = [
  ("10. 세이프Safe","세이프","SAFE"),
 ]
 LABELS = {"어":"어?", "감동이야":"감동이야", "궁금":"궁금", "퇴근이다":"퇴근이다!", "흥":"흥!"}
-ORDER = {"감동이야":0,"궁금":1,"어?":2,"퇴근이다!":3,"흥!":4}
 def url(p):
  return quote(p.as_posix(),safe="/")
 def label_for(name):
@@ -47,33 +46,40 @@ STATIC_EXT = {".png", ".jpg", ".jpeg", ".webp"}
 IMAGE_EXT = STATIC_EXT | {".gif"}
 def natural_key(path):
  return tuple((1,int(x)) if x.isdigit() else (0,x.casefold()) for x in re.split(r"(\d+)",str(path)))
-def special_upload_order(paths):
- # GitHub Pages checkout is shallow by default. Obtain history only when needed.
- # Git first-parent order follows published main-branch commits, not filenames or mtime.
- fallback=sorted(paths,key=natural_key)
- if not paths: return fallback
+def gallery_upload_ranks():
+ # Main-branch commit order, newest first; one rank per upload batch.
+ # File names break ties within a commit, and replacement at the same path keeps its slot.
  def git(*args):
   return subprocess.check_output(["git","-C",str(ROOT),*args],stderr=subprocess.PIPE)
  try:
   repo=Path(os.fsdecode(git("rev-parse","--show-toplevel").strip())).resolve()
  except (OSError,subprocess.CalledProcessError):
   if os.environ.get("GITHUB_ACTIONS")=="true": raise
-  return fallback
+  return {}
  if repo!=ROOT:
   if os.environ.get("GITHUB_ACTIONS")=="true": raise RuntimeError("Unexpected Git checkout root")
-  return fallback
+  return {}
  if git("rev-parse","--is-shallow-repository").strip()==b"true":
   if os.environ.get("GITHUB_ACTIONS")=="true":
-   # The checked-out repository already has read access via actions/checkout.
    subprocess.run(["git","-C",str(ROOT),"fetch","--unshallow","--no-tags","origin"],check=True)
   else:
-   print("WARNING: Shallow history; local SPECIAL order falls back to filenames.")
-   return fallback
- events=git("log","--first-parent","--diff-merges=first-parent","--reverse","--format=",
-            "--name-only","-z","--diff-filter=A","--no-renames","--","images/SPECIAL/")
- # An unchanged path retains its original slot; deleted/re-added paths get a new slot.
- order={os.fsdecode(name):i for i,name in enumerate(events.split(b"\0")) if name}
- return sorted(fallback,key=lambda p:(order.get(p.relative_to(ROOT).as_posix(),len(events)),natural_key(p)))
+   print("WARNING: Shallow history; local gallery order falls back to filenames.")
+   return {}
+ events=git("log","--first-parent","--diff-merges=first-parent","--format=%H",
+            "--name-only","-z","--diff-filter=A","--no-renames","--","images/")
+ ranks={}
+ rank=-1
+ for token in events.split(b"\0"):
+  if re.fullmatch(rb"[a-f0-9]{40}(?:[a-f0-9]{24})?",token):
+   rank+=1
+   continue
+  token=token.removeprefix(b"\n")
+  if not token.startswith(b"images/"): continue
+  key=unicodedata.normalize("NFC",os.fsdecode(token[len(b"images/"):]))
+  # Log is newest first. A deleted and re-added image uses the later registration.
+  ranks.setdefault(key,rank)
+ return ranks
+
 
 def gif_forever(src,dest):
  # Parse GIF blocks to change only animation loop metadata, without altering frames.
@@ -165,6 +171,11 @@ def add_item(path,folder,ko,en,index,i,category):
 if OUT.exists(): shutil.rmtree(OUT)
 shutil.copytree(ROOT/"site",OUT)
 categories={name:{"groups":[],"items":[]} for name in ("IMAGE","GIF","SPECIAL")}
+upload_ranks=gallery_upload_ranks()
+def newest_key(item):
+ key=item["like_key"]
+ return (upload_ranks.get(key,float("inf")),natural_key(key))
+
 known={folder for folder,_,_ in CHARACTERS}
 extras=[(p.name,p.name,"") for p in sorted(SOURCE.iterdir(),key=natural_key) if p.is_dir() and p.name not in known and p.name.upper() not in {"MAIN","SPECIAL","TITLE"}] if SOURCE.exists() else []
 for index,(folder,ko,en) in enumerate(CHARACTERS+extras,1):
@@ -177,13 +188,13 @@ for index,(folder,ko,en) in enumerate(CHARACTERS+extras,1):
   by_category[cat].append(add_item(path,folder,ko,en,index,i,cat))
  for cat,items in by_category.items():
   if not items: continue
-  items.sort(key=lambda x:(ORDER.get(x["label"],99),x["label"],x["filename"]))
+  items.sort(key=newest_key)
   categories[cat]["groups"].append({"id":str(index),"name":ko,"english":en,"folder":folder,"thumb":items[0]["thumb"],"count":len(items)})
   categories[cat]["items"].extend(items)
 special=SOURCE/"SPECIAL"
 if special.is_dir():
  special_paths=[p for p in special.rglob("*") if p.is_file() and p.suffix.lower() in IMAGE_EXT]
- for i,path in enumerate(special_upload_order(special_paths),1):
+ for i,path in enumerate(sorted(special_paths,key=natural_key),1):
   folder=path.parent.relative_to(SOURCE).as_posix()
   categories["SPECIAL"]["items"].append(add_item(path,folder,"스페셜","SPECIAL","special",i,"SPECIAL"))
 main=[]
@@ -214,6 +225,7 @@ if title_folder.is_dir():
 (OUT/"title-catalog.json").write_text(json.dumps({"titles":titles},ensure_ascii=False),encoding="utf-8")
 all_items=[]
 for cat,data in categories.items():
+ data["items"].sort(key=newest_key)
  all_items.extend(data["items"])
 keys=[item["like_key"] for item in all_items]
 if len(keys)!=len(set(keys)):
