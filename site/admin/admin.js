@@ -6,6 +6,7 @@
  const date=v=>{const d=new Date(v);return v&&!Number.isNaN(+d)?datefmt.format(d):""};
  const SP=15,LP=24;let session=null,expiresTimer=null,authEpoch=0,active="suggestions",sPage=1,sFilter="hidden",lPage=1,images=[],stats=new Map(),likesLoaded=false,loadingS=false,loadingL=false,sTotal=0,pendingWrites=0,sRun=0,lRun=0,searchValue="",categoryValue="all",sortValue="actual";
  const dirty=new Set();
+ let tRun=0,titleItems=[],currentTitle=null,selectedTitle=null,titleLoading=false,titleSaving=false,deleteRow=null,deleting=false;
  function message(id,text="",success=false){const e=$(id);e.textContent=text;e.hidden=!text;e.classList.toggle("good",success);}
  function rowMessage(e,text,success=false){e.textContent=text;e.classList.toggle("good",success);}
  function mayLeave(){if(pendingWrites){alert("저장 중입니다. 잠시 기다려 주세요.");return false;}if(!dirty.size)return true;if(!confirm("저장하지 않은 수정 내용이 있습니다. 변경 내용을 버릴까요?"))return false;dirty.clear();return true;}
@@ -25,13 +26,13 @@
   catch(e){if(session===s&&(e.status===401||e.status===403||e.code==="42501"))lock("관리자 권한 또는 로그인 시간이 만료되었습니다. 다시 로그인해 주세요.");throw e;}
  }
  function lock(reason=""){
-  ++authEpoch;++sRun;++lRun;clearTimeout(expiresTimer);session=null;pendingWrites=0;dirty.clear();images=[];stats.clear();likesLoaded=false;loadingS=false;loadingL=false;sTotal=0;sPage=1;lPage=1;
+  ++authEpoch;++sRun;++lRun;++tRun;titleItems=[];currentTitle=selectedTitle=null;titleLoading=titleSaving=deleting=false;deleteRow=null;clearTimeout(expiresTimer);session=null;pendingWrites=0;dirty.clear();images=[];stats.clear();likesLoaded=false;loadingS=false;loadingL=false;sTotal=0;sPage=1;lPage=1;
   $("dashboard").hidden=true;$("loginPanel").hidden=false;$("logout").hidden=true;$("suggestionList").replaceChildren();$("likesList").replaceChildren();$("password").value="";$("loginSubmit").disabled=false;
-  if($("imagePreview").open)$("imagePreview").close();$("previewImage").removeAttribute("src");message("loginStatus",reason);
+  if($("imagePreview").open)$("imagePreview").close();$("previewImage").removeAttribute("src");if($("deleteDialog").open)$("deleteDialog").close();$("deleteSummary").textContent="";$("deleteConfirmText").value="";$("regularTitles").replaceChildren();$("seasonTitles").replaceChildren();$("titleSelection").hidden=true;$("selectedTitlePreview").removeAttribute("src");message("loginStatus",reason);
  }
  function showDashboard(){
   $("loginPanel").hidden=true;$("dashboard").hidden=false;$("logout").hidden=false;$("suggestionFilter").value="hidden";sFilter="hidden";active="suggestions";
-  $("tabSuggestions").setAttribute("aria-pressed","true");$("tabLikes").setAttribute("aria-pressed","false");$("suggestionsPanel").hidden=false;$("likesPanel").hidden=true;message("suggestionStatus");loadSuggestions();
+  $("tabSuggestions").setAttribute("aria-pressed","true");$("tabLikes").setAttribute("aria-pressed","false");$("suggestionsPanel").hidden=false;$("likesPanel").hidden=true;$("titlesPanel").hidden=true;$("tabTitles").setAttribute("aria-pressed","false");message("suggestionStatus");loadSuggestions();
  }
  $("loginForm").addEventListener("submit",async event=>{
   event.preventDefault();if($("loginSubmit").disabled)return;
@@ -55,8 +56,8 @@
  // A back/forward-cached page must not reveal private contents after navigation.
  window.addEventListener("pagehide",()=>lock());window.addEventListener("pageshow",e=>{if(e.persisted)lock("다시 로그인해 주세요.");});
  window.addEventListener("beforeunload",e=>{if(dirty.size||pendingWrites){e.preventDefault();e.returnValue="";}});
- function setTab(tab){if(active===tab||!session||!mayLeave())return;active=tab;$("tabSuggestions").setAttribute("aria-pressed",String(tab==="suggestions"));$("tabLikes").setAttribute("aria-pressed",String(tab==="likes"));$("suggestionsPanel").hidden=tab!=="suggestions";$("likesPanel").hidden=tab!=="likes";if(tab==="suggestions")loadSuggestions();else loadLikes();}
- $("tabSuggestions").onclick=()=>setTab("suggestions");$("tabLikes").onclick=()=>setTab("likes");
+ function setTab(tab){if(active===tab||!session||!mayLeave())return;active=tab;$("tabSuggestions").setAttribute("aria-pressed",String(tab==="suggestions"));$("tabLikes").setAttribute("aria-pressed",String(tab==="likes"));$("suggestionsPanel").hidden=tab!=="suggestions";$("likesPanel").hidden=tab!=="likes";$("tabTitles").setAttribute("aria-pressed",String(tab==="titles"));$("titlesPanel").hidden=tab!=="titles";if(tab==="suggestions")loadSuggestions();else if(tab==="likes")loadLikes();else loadTitles();}
+ $("tabSuggestions").onclick=()=>setTab("suggestions");$("tabLikes").onclick=()=>setTab("likes");$("tabTitles").onclick=()=>setTab("titles");
  function empty(text){return node("p","empty",text);}
  function renderSuggestion(row){
   const card=node("article","suggestion-card"),top=node("div","suggestion-top"),title=node("h3","",row.title),badge=node("span","badge"+(row.is_visible?" visible":""),row.is_visible?"공개":"미공개");top.append(title,badge);
@@ -73,7 +74,7 @@
    }catch(e){if(session===oldSession)rowMessage(status,e.status===409?"다른 기기에서 변경되었습니다. 새로고침 후 다시 확인해 주세요.":"저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");}
    finally{if(session===oldSession){pendingWrites=Math.max(0,pendingWrites-1);reply.disabled=visible.disabled=example.disabled=false;update();}}
   };
-  tools.append(visibleLabel,example,save);card.append(top,meta,privateLabel,content,replyLabel,reply,tools,status);return card;
+  const remove=node("button","danger-outline","삭제");remove.type="button";remove.onclick=()=>openDelete(row);tools.append(visibleLabel,example,save,remove);card.append(top,meta,privateLabel,content,replyLabel,reply,tools,status);return card;
  }
  async function loadSuggestions(){
   if(!session)return;const run=++sRun,oldSession=session;loadingS=true;$("refreshSuggestions").disabled=true;message("suggestionStatus","제안을 불러오는 중입니다…");
@@ -128,4 +129,61 @@
  $("imageCategory").onchange=()=>{if(!mayLeave()){$("imageCategory").value=categoryValue;return;}categoryValue=$("imageCategory").value;lPage=1;renderLikes();};
  $("imageSort").onchange=()=>{if(!mayLeave()){$("imageSort").value=sortValue;return;}sortValue=$("imageSort").value;lPage=1;renderLikes();};
  $("likesPrev").onclick=()=>{if(lPage>1&&mayLeave()){lPage--;renderLikes();}};$("likesNext").onclick=()=>{if(!$("likesNext").disabled&&mayLeave()){lPage++;renderLikes();}};
+
+ function openDelete(row){
+  if(!session||pendingWrites||loadingS)return;
+  if(dirty.size){alert("수정 중인 내용을 저장하거나 새로고침으로 취소한 뒤 삭제해 주세요.");return;}
+  deleteRow=row;deleting=false;$("deleteSummary").textContent=row.title+" · "+row.author;
+  $("deleteConfirmText").value="";$("deleteConfirmText").disabled=false;$("deleteConfirm").disabled=true;$("deleteCancel").disabled=$("deleteClose").disabled=false;message("deleteStatus");$("deleteDialog").showModal();$("deleteConfirmText").focus();
+ }
+ function closeDelete(){if(!deleting)$("deleteDialog").close();}
+ $("deleteClose").onclick=$("deleteCancel").onclick=closeDelete;
+ $("deleteDialog").addEventListener("cancel",e=>{if(deleting)e.preventDefault();});
+ $("deleteDialog").addEventListener("close",()=>{deleteRow=null;$("deleteSummary").textContent="";$("deleteConfirmText").value="";message("deleteStatus");});
+ $("deleteConfirmText").oninput=()=>{$("deleteConfirm").disabled=deleting||$("deleteConfirmText").value!=="삭제";};
+ $("deleteConfirm").onclick=async()=>{
+  if(!session||!deleteRow||deleting||pendingWrites||$("deleteConfirmText").value!=="삭제")return;
+  const row=deleteRow,old=session;deleting=true;++pendingWrites;
+  $("deleteConfirm").disabled=$("deleteConfirmText").disabled=$("deleteCancel").disabled=$("deleteClose").disabled=true;message("deleteStatus","삭제 중…");
+  try{
+   const result=await rpc("secu_admin_delete_suggestion_v15",{p_id:row.id,p_expected_visible:row.is_visible,p_expected_reply:row.admin_reply||"",p_confirmation:"삭제"});
+   if(session!==old)return;if(result?.id!==row.id)throw Error("Invalid response");
+   $("deleteDialog").close();await loadSuggestions();if(session===old)message("suggestionStatus","제안을 삭제했습니다.",true);
+  }catch(e){if(session===old)message("deleteStatus",e.status===409||e.status===404?"이미 변경되었거나 삭제된 글입니다. 닫고 새로고침해 주세요.":"삭제 결과를 확인하지 못했습니다. 목록을 새로고침하여 확인해 주세요.");}
+  finally{if(session===old){deleting=false;pendingWrites=Math.max(0,pendingWrites-1);$("deleteConfirmText").disabled=$("deleteCancel").disabled=$("deleteClose").disabled=false;$("deleteConfirm").disabled=$("deleteConfirmText").value!=="삭제";}}
+ };
+ function renderTitles(){
+  const t=titleItems.find(x=>x.id===selectedTitle);
+  const actual=titleItems.find(x=>x.id===currentTitle);
+  $("titleSelection").hidden=!t;
+  if(t){$("selectedTitlePreview").src=imageUrl(t.url);$("selectedTitleName").textContent=t.name;}
+  $("currentTitle").textContent="현재 적용: "+(actual?.name||"등록되지 않은 타이틀 (기본형으로 표시)");
+  $("applyTitle").disabled=!t||t.id===currentTitle||titleSaving||titleLoading;
+  function card(t){
+   const b=node("button","title-card"),img=node("img"),line=node("span","title-card-line");b.type="button";b.setAttribute("aria-pressed",String(t.id===selectedTitle));b.disabled=titleSaving;img.alt=t.name;img.src=imageUrl(t.url);line.append(node("strong","",t.name));if(t.id===currentTitle)line.append(node("span","badge visible","적용 중"));b.append(img,line);b.onclick=()=>{selectedTitle=t.id;renderTitles();};return b;
+  }
+  for(const [id,season] of [["regularTitles",false],["seasonTitles",true]]){
+   const list=titleItems.filter(t=>t.seasonal===season);$(id).replaceChildren(...(list.length?list.map(card):[empty("등록된 타이틀이 없습니다.")]));
+  }
+ }
+ async function loadTitles(){
+  if(!session)return;const run=++tRun,old=session;titleLoading=true;titleItems=[];$("titleSelection").hidden=true;$("regularTitles").replaceChildren();$("seasonTitles").replaceChildren();$("refreshTitles").disabled=true;message("titleStatus","타이틀 목록을 불러오는 중입니다…");
+  try{
+   const r=await fetch("../title-catalog.json",{cache:"no-store"});if(!r.ok)throw Error();
+   const data=await r.json(),id=await rpc("secu_current_title_v15");
+   if(session!==old||run!==tRun)return;
+   if(!Array.isArray(data.titles)||typeof id!=="string")throw Error("Invalid title list");
+   titleItems=data.titles.filter(t=>/^(0[1-5]|S[0-9]{2})$/.test(t.id)&&/^titles\/[A-Z0-9]+-[a-f0-9]+\.png$/.test(t.url)&&typeof t.name==="string");
+   currentTitle=id;selectedTitle=titleItems.find(t=>t.id===id)?.id||titleItems.find(t=>t.id==="01")?.id||titleItems[0]?.id||null;message("titleStatus");
+  }catch(e){if(session===old&&run===tRun)message("titleStatus","타이틀 목록을 불러오지 못했습니다. V1.5 SQL과 배포 상태를 확인해 주세요.");}
+  finally{if(session===old&&run===tRun){titleLoading=false;$("refreshTitles").disabled=false;renderTitles();}}
+ }
+ $("refreshTitles").onclick=()=>{if(!titleLoading&&!titleSaving)loadTitles();};
+ $("applyTitle").onclick=async()=>{
+  if(!session||titleSaving||titleLoading||pendingWrites||!titleItems.some(t=>t.id===selectedTitle)||selectedTitle===currentTitle)return;
+  const old=session,id=selectedTitle;titleSaving=true;++pendingWrites;$("refreshTitles").disabled=true;renderTitles();message("titleStatus","적용 중…");
+  try{const result=await rpc("secu_admin_set_title_v15",{p_title_id:id,p_expected_id:currentTitle});if(session!==old)return;if(result!==id)throw Error("Invalid response");currentTitle=result;message("titleStatus","적용 완료. 홈페이지를 새로고침하면 변경된 타이틀을 확인할 수 있습니다.",true);}
+  catch(e){if(session===old)message("titleStatus",e.status===409?"다른 기기에서 타이틀을 변경했습니다. 새로고침해 주세요.":"타이틀 적용 결과를 확인하지 못했습니다. 새로고침해 주세요.");}
+  finally{if(session===old){titleSaving=false;pendingWrites=Math.max(0,pendingWrites-1);$("refreshTitles").disabled=false;renderTitles();}}
+ };
 })();

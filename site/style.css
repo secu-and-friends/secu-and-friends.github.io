@@ -57,3 +57,25 @@ dialog{border:0;max-height:93dvh;max-width:calc(100% - 24px);background:#fff;col
 @media(max-width:760px){.hero,.hero.has-custom-hero{padding:24px 20px 22px;gap:25px}.hero-copy{gap:18px 15px}.hero .hero-heading h1{font-size:clamp(32px,6.7vw,56px)}.hero-download .all-download{font-size:12px;padding:9px 7px}}
 @media(max-width:560px){.hero,.hero.has-custom-hero,.hero.no-art{padding:20px 13px 12px;gap:22px;border-radius:19px}.hero-copy{grid-template-columns:minmax(0,1fr);grid-template-areas:"eyebrow" "heading" "download";gap:24px}.hero-heading{padding:8px 0 0}.hero .hero-heading h1{font-size:clamp(30px,10.4vw,52px);margin:0 0 12px}.hero-heading p{font-size:clamp(13px,3.7vw,17px)}.hero-download{margin-bottom:1px}.hero-download .all-download{font-size:12px;padding:8px 12px;min-height:40px}.hero-download small{font-size:10px;margin-top:6px}.hero-art.custom-hero{height:clamp(125px,48vw,285px);gap:5px}.hero-art .main-card{border-radius:9px}.tile-name-row{margin:0 0 3px;gap:1px}.like-button{min-width:34px;font-size:11px;padding:2px 1px;gap:1px}.like-button .heart{font-size:21px}}
 @media(pointer:coarse){.like-button{min-height:44px;min-width:44px}}
+
+/* V1.5 - independent, responsive title image and iOS file share. */
+.hero-heading h1 img{display:block;width:100%;height:clamp(95px,15vw,190px);object-fit:contain;margin:auto;}
+.hero-heading h1{min-width:0}
+.ios-download-dialog{width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 32px);overflow:auto;}
+.ios-download-dialog ol{padding-left:22px;font-size:14px;line-height:1.65;margin:12px 0 16px;}
+.ios-download-dialog li+li{margin-top:8px}
+.ios-download-dialog .primary{width:100%;min-height:46px;}
+.ios-checkbox{display:flex;align-items:center;gap:9px;font-size:14px;min-height:44px;cursor:pointer;}
+.ios-checkbox input{width:20px;height:20px;accent-color:#397b73;}
+.ios-fallback{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ios-fallback a{display:flex;justify-content:center;text-align:center;align-items:center;min-height:44px;font-size:13px;}
+#iosGuideCapture{display:block;max-width:100%;max-height:340px;object-fit:contain;margin:10px auto}
+#iosPreviewGuide{display:block;margin:6px auto}
+@media(max-width:560px){.hero-heading h1 img{height:clamp(74px,25vw,135px)}.ios-fallback{grid-template-columns:1fr}}
+
+/* V1.5.1 iOS-only file details and fallback, no change to gallery layout. */
+.ios-file-info{max-width:100%;padding:11px 12px;background:#e8efed;border:1px solid #dce6e1;border-radius:10px;margin:8px 0;overflow-wrap:anywhere}
+.ios-file-info strong,.ios-file-info small{display:block}
+.ios-file-info small{margin-top:4px;color:var(--muted);font-size:12px}
+.ios-safari-hint{padding:10px 12px;background:#f8f1df;border-radius:10px;color:#614e28;font-size:13px;line-height:1.55;margin:8px 0}
+.ios-retry{display:block;width:100%;min-height:44px;margin-top:8px}

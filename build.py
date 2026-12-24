@@ -1,6 +1,6 @@
 from pathlib import Path
 from urllib.parse import quote
-import shutil, json, re, zipfile, unicodedata
+import shutil, json, re, zipfile, unicodedata, hashlib
 from PIL import Image, ImageOps
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "_site"
@@ -91,6 +91,34 @@ def export_asset(src,dest,main=False):
   else: shutil.copyfile(src,dest)
   return size
  return export_image(src,dest)
+def sha256_file(path):
+ digest=hashlib.sha256()
+ with path.open("rb") as f:
+  for part in iter(lambda:f.read(1024*1024),b""):
+   digest.update(part)
+ return digest.hexdigest()
+
+def ios_original(path,dest):
+ # The gallery, PC/Android links and ZIP archives retain their existing optimized assets.
+ # Only single-image iOS save/share uses these byte-preserved PNG/GIF originals.
+ original=path.suffix.lower() in {".png",".gif"}
+ source=path if original else dest
+ digest=sha256_file(source)
+ served=dest
+ if original and (source.name!=dest.name or source.stat().st_size!=dest.stat().st_size or digest!=sha256_file(dest)):
+  # Content-addressed path avoids stale browser/CDN files without changing the source name.
+  served=OUT/"originals"/digest[:24]/source.name
+  served.parent.mkdir(parents=True,exist_ok=True)
+  if not served.exists(): shutil.copyfile(source,served)
+  if sha256_file(served)!=digest: raise ValueError(f"Original file integrity error: {source}")
+ with Image.open(source) as im:
+  width,height=im.size
+  if im.format not in {"PNG","GIF"}: raise ValueError(f"Invalid PNG/GIF original: {source}")
+  mime="image/gif" if im.format=="GIF" else "image/png"
+ return {"url":url(served.relative_to(OUT))+"?v="+digest[:24],"filename":source.name,
+         "mime":mime,"size":source.stat().st_size,"width":width,"height":height,
+         "sha256":digest,"source_original":original}
+
 def add_item(path,folder,ko,en,index,i,category):
  ext=".gif" if path.suffix.lower()==".gif" else ".png"
  dest=OUT/"media"/folder/(path.stem+ext)
@@ -102,13 +130,13 @@ def add_item(path,folder,ko,en,index,i,category):
   im=im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB")
   im.thumbnail((320,480),Image.Resampling.LANCZOS)
   im.save(thumb,"WEBP",quality=85,method=4)
- return {"id":f"{index}-{i}","like_key":unicodedata.normalize("NFC",path.relative_to(SOURCE).as_posix()),"group":str(index),"character":ko,"english":en,"label":label_for(path.name) if category!="SPECIAL" else path.stem.replace("_"," "),"folder":folder,"filename":dest.name,"url":url(dest.relative_to(OUT)),"thumb":url(thumb.relative_to(OUT)),"relative_path":dest.relative_to(OUT).as_posix(),"width":w,"height":h,"size":dest.stat().st_size,"category":category,"format":"GIF" if ext==".gif" else "PNG"}
+ return {"id":f"{index}-{i}","like_key":unicodedata.normalize("NFC",path.relative_to(SOURCE).as_posix()),"group":str(index),"character":ko,"english":en,"label":label_for(path.name) if category!="SPECIAL" else path.stem.replace("_"," "),"folder":folder,"filename":dest.name,"url":url(dest.relative_to(OUT)),"thumb":url(thumb.relative_to(OUT)),"relative_path":dest.relative_to(OUT).as_posix(),"width":w,"height":h,"size":dest.stat().st_size,"category":category,"format":"GIF" if ext==".gif" else "PNG","ios_original":ios_original(path,dest)}
 if OUT.exists(): shutil.rmtree(OUT)
 shutil.copytree(ROOT/"site",OUT)
 (OUT/"downloads").mkdir()
 categories={name:{"groups":[],"items":[],"zip":f"downloads/SECU-and-FRIENDS-{name}.zip"} for name in ("IMAGE","GIF","SPECIAL")}
 known={folder for folder,_,_ in CHARACTERS}
-extras=[(p.name,p.name,"") for p in sorted(SOURCE.iterdir(),key=natural_key) if p.is_dir() and p.name not in known and p.name.upper() not in {"MAIN","SPECIAL"}] if SOURCE.exists() else []
+extras=[(p.name,p.name,"") for p in sorted(SOURCE.iterdir(),key=natural_key) if p.is_dir() and p.name not in known and p.name.upper() not in {"MAIN","SPECIAL","TITLE"}] if SOURCE.exists() else []
 for index,(folder,ko,en) in enumerate(CHARACTERS+extras,1):
  directory=SOURCE/folder
  if not directory.is_dir(): continue
@@ -138,6 +166,24 @@ if main_folder.is_dir():
   dest=OUT/"hero"/(f"{i}"+(".gif" if path.suffix.lower()==".gif" else ".png"))
   w,h=export_asset(path,dest,main=True)
   main.append({"url":url(dest.relative_to(OUT)),"width":w,"height":h,"alt":path.stem})
+# TITLE is a separate catalogue; preserve PNG artwork byte-for-byte.
+titles=[]
+title_folder=SOURCE/"TITLE"
+if title_folder.is_dir():
+ (OUT/"titles").mkdir()
+ for path in sorted(title_folder.iterdir(),key=natural_key):
+  match=re.fullmatch(r"(0[1-5]|S(?:0[1-9]|[1-9][0-9]))_(.+)\.png",path.name,re.I)
+  if not path.is_file() or not match: continue
+  ident=match[1].upper()
+  if any(t["id"]==ident for t in titles): raise ValueError(f"Duplicate title ID: {ident}")
+  with Image.open(path) as im:
+   if im.format!="PNG": raise ValueError(f"Not a PNG: {path}")
+   w,h=im.size
+  digest=hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+  dest=OUT/"titles"/f"{ident}-{digest}.png"
+  shutil.copyfile(path,dest)
+  titles.append({"id":ident,"name":match[2],"seasonal":ident.startswith("S"),"url":url(dest.relative_to(OUT)),"width":w,"height":h})
+(OUT/"title-catalog.json").write_text(json.dumps({"titles":titles},ensure_ascii=False),encoding="utf-8")
 all_items=[]
 for cat,data in categories.items():
  zip_for(data["items"],OUT/data["zip"])

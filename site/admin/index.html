@@ -5,8 +5,8 @@
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://lctpjylipevoeqbbapae.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>관리자 | SECU &amp; FRIENDS</title>
-<link rel="stylesheet" href="admin.css?v=1.3.0">
-<script src="admin.js?v=1.3.0" defer></script>
+<link rel="stylesheet" href="admin.css?v=1.5.0">
+<script src="admin.js?v=1.5.0" defer></script>
 </head>
 <body>
 <header class="top"><div class="top-inner"><a class="brand" href="../"><span class="brand-mark">S<span>&amp;</span>F</span><span>SECU <span class="amp">&amp;</span> FRIENDS</span></a><div class="top-right"><a href="../" class="site-link">홈페이지</a><button id="logout" type="button" class="secondary" hidden>로그아웃</button></div></div></header>
@@ -22,8 +22,8 @@
     <p class="small muted">관리자 정보는 브라우저에 저장되지 않습니다.</p>
   </section>
   <section id="dashboard" hidden>
-    <div class="dashboard-title"><div><p class="eyebrow">SECU &amp; FRIENDS</p><h1>관리자 페이지</h1></div><span class="version">V1.3</span></div>
-    <nav class="tabs" aria-label="관리 메뉴"><button id="tabSuggestions" type="button" aria-pressed="true">시큐에게 부탁해요!</button><button id="tabLikes" type="button" aria-pressed="false">이미지 좋아요 관리</button></nav>
+    <div class="dashboard-title"><div><p class="eyebrow">SECU &amp; FRIENDS</p><h1>관리자 페이지</h1></div><span class="version">V1.5</span></div>
+    <nav class="tabs" aria-label="관리 메뉴"><button id="tabSuggestions" type="button" aria-pressed="true">시큐에게 부탁해요!</button><button id="tabLikes" type="button" aria-pressed="false">이미지 좋아요 관리</button><button id="tabTitles" type="button" aria-pressed="false">메인 타이틀 관리</button></nav>
     <section id="suggestionsPanel" class="panel">
       <div class="section-head"><div><h2>제안 관리</h2><p class="muted">의견 확인 · 공개 승인 · 관리자 답변</p></div><button id="refreshSuggestions" type="button" class="secondary">새로고침</button></div>
       <div class="controls"><label for="suggestionFilter">공개 상태</label><select id="suggestionFilter"><option value="hidden">미공개</option><option value="visible">공개</option><option value="all">전체</option></select><span id="suggestionCount" class="result-count"></span></div>
@@ -38,9 +38,23 @@
       <p id="likesStatus" class="status" role="status" hidden></p><p id="likesCount" class="muted small"></p><div id="likesList" class="likes-grid" aria-live="polite"></div>
       <nav id="likesPages" class="pagination" aria-label="이미지 페이지" hidden><button id="likesPrev" class="secondary" type="button">‹ 이전</button><span id="likesPageNumber"></span><button id="likesNext" class="secondary" type="button">다음 ›</button></nav>
     </section>
+    <section id="titlesPanel" class="panel" hidden>
+      <div class="section-head"><div><h2>메인 타이틀 관리</h2><p class="muted">타이틀을 선택한 후 적용하면 홈페이지에 반영됩니다.</p></div><button id="refreshTitles" type="button" class="secondary">새로고침</button></div>
+      <p id="titleStatus" class="status" role="status" hidden></p>
+      <div id="titleSelection" class="title-selection" hidden><p id="currentTitle"></p><img id="selectedTitlePreview" alt="선택한 타이틀 미리보기"><div class="title-apply"><strong id="selectedTitleName"></strong><button id="applyTitle" type="button" class="primary" disabled>선택한 타이틀 적용</button></div></div>
+      <h3>일반 타이틀</h3><div id="regularTitles" class="title-grid"></div>
+      <h3>시즌 타이틀</h3><div id="seasonTitles" class="title-grid"></div>
+    </section>
   </section>
 </main>
 <footer>SECU &amp; FRIENDS · 관리자 전용</footer>
 <dialog id="imagePreview" class="preview"><div class="section-head"><h2 id="previewTitle">이미지 미리보기</h2><button class="secondary" id="previewClose" type="button" aria-label="이미지 닫기">닫기 ×</button></div><img id="previewImage" alt=""></dialog>
+<dialog id="deleteDialog" class="delete-dialog" aria-labelledby="deleteHeading">
+  <div class="section-head"><h2 id="deleteHeading">제안 영구 삭제</h2><button id="deleteClose" class="secondary" type="button">닫기 ×</button></div>
+  <strong id="deleteSummary"></strong><p>공개 제목, 작성자, 비공개 본문 및 관리자 답변이 함께 삭제됩니다. 복구할 수 없습니다. 이미 발송된 이메일은 삭제되지 않습니다.</p>
+  <label for="deleteConfirmText">확인하려면 ‘삭제’를 입력하세요.</label><input id="deleteConfirmText" type="text" autocomplete="off" placeholder="삭제">
+  <p id="deleteStatus" class="status" role="status" hidden></p>
+  <div class="delete-actions"><button id="deleteCancel" type="button" class="secondary">취소</button><button id="deleteConfirm" type="button" class="danger" disabled>영구 삭제</button></div>
+</dialog>
 </body>
 </html>
