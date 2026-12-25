@@ -67,7 +67,7 @@ function renderGallery(){
   const tile=el("article","tile");if(selected.has(item.id))tile.classList.add("selected");
   const photo=el("button","tile-photo");photo.type="button";photo.setAttribute("aria-label",item.character+" "+item.label+" 확대 보기");photo.append(makeImg(item.format==="GIF"?item.url:item.thumb,item.character+" "+item.label));if(item.format==="GIF")photo.append(el("span","gif-label","GIF"));photo.addEventListener("click",()=>showPreview(item));
   const body=el("div","tile-body");const nameRow=el("div","tile-name-row");nameRow.append(el("span","tile-character",item.character),window.SecuLikes.makeButton(item));body.append(el("span","tile-label",item.label),nameRow);
-  const a=el("a","mini-save","저장 ↓");a.href=item.url;a.download=item.filename;if(window.SecuDownload?.isIOS){const source=window.SecuDownload.source(item);a.href=source.url;a.download=source.filename;}a.setAttribute("aria-label",item.character+" "+item.label+" 이미지 저장");a.addEventListener("click",e=>{if(window.SecuDownload?.isIOS&&window.SecuDownload.canOpen){e.preventDefault();window.SecuDownload.open(item);}});body.append(a);tile.append(photo,body);
+  const a=el("a","mini-save","저장 ↓");a.href=item.url;a.download=item.filename;if(window.SecuDownload?.isIOS){const source=window.SecuDownload.source(item);a.href=source.url;a.download=source.filename;}a.setAttribute("aria-label",item.character+" "+item.label+" 이미지 저장");a.addEventListener("click",e=>{if(window.SecuDownload?.isMobile&&window.SecuDownload.canOpen){e.preventDefault();window.SecuDownload.open(item);}});body.append(a);tile.append(photo,body);
   if(selecting){const checkbox=el("input","check");checkbox.type="checkbox";checkbox.checked=selected.has(item.id);checkbox.setAttribute("aria-label",item.character+" "+item.label+" 선택");checkbox.onchange=()=>{if(checkbox.checked)selected.add(item.id);else selected.delete(item.id);tile.classList.toggle("selected",checkbox.checked);updateSelection();};tile.append(checkbox);}
   fragment.append(tile);
  }
@@ -85,7 +85,7 @@ function showPreview(item){
  $("prev").disabled=i<=0;$("next").disabled=i>=filtered.length-1;
  $("shareOne").hidden=true;
  if(!$("preview").open)$("preview").showModal();
- if(window.SecuDownload?.isIOS){window.SecuDownload.prepare(item);return;}
+ if(window.SecuDownload?.isMobile){window.SecuDownload.prepare(item);return;}
  if(navigator.share&&navigator.canShare){
   fetch(item.url).then(r=>{if(!r.ok)throw Error();return r.blob();}).then(blob=>{
    if(token!==requestID)return;
@@ -94,7 +94,7 @@ function showPreview(item){
   }).catch(()=>{});
  }
 }
-$("downloadOne").addEventListener("click",e=>{if(window.SecuDownload?.isIOS&&window.SecuDownload.canOpen&&previewItem){e.preventDefault();window.SecuDownload.open(previewItem);}});
+$("downloadOne").addEventListener("click",e=>{if(window.SecuDownload?.isMobile&&window.SecuDownload.canOpen&&previewItem){e.preventDefault();window.SecuDownload.open(previewItem);}});
 let previewPageChanged=false;
 function movePreview(step){
  const i=filtered.findIndex(x=>x.id===previewItem?.id),next=i+step;

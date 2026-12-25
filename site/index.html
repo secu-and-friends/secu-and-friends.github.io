@@ -5,7 +5,7 @@
 <meta name="description" content="시큐와 친구들의 캐릭터 이미지를 골라서 일상 대화에 사용해 보세요.">
 <meta name="theme-color" content="#f6f4ef">
 <title>시큐와 친구들 | SECU &amp; FRIENDS</title>
-<link rel="stylesheet" href="style.css?v=1.5.2">
+<link rel="stylesheet" href="style.css?v=1.5.5">
 </head>
 <body>
 <header class="top"><div class="top-inner"><a class="brand" href="./"><span class="brand-mark">S<span>&amp;</span>F</span><span>SECU <span class="amp">&amp;</span> FRIENDS</span></a><button class="text-button" id="helpOpen">이용 방법 <span aria-hidden="true">?</span></button></div></header>
@@ -63,19 +63,22 @@
 </dialog>
 <dialog id="iosDownloadDialog" class="ios-download-dialog" aria-labelledby="iosDownloadTitle">
  <div class="dialog-top"><h2 id="iosDownloadTitle">아이폰 이미지 저장</h2><button id="iosClose" class="close" type="button" aria-label="안내 닫기">×</button></div>
- <div id="iosGuide"><ol><li>‘확인 및 파일 공유’를 누르면 이미지 파일 자체를 공유 메뉴에 전달합니다.</li><li>사진 앱에 보관하려면 ‘이미지 저장’ 또는 ‘사진에 저장’, 원본 파일을 유지하려면 ‘파일에 저장’을 선택하세요. GIF의 원본 보관에는 파일 앱을 권장합니다.</li><li>저장 메뉴가 보이지 않으면 Safari에서 아래 대체 방법을 이용하세요.</li></ol><img id="iosGuideCapture" alt="아이폰 공유 메뉴에서 이미지 또는 파일 저장 선택" hidden><label id="iosSkipLabel" class="ios-checkbox"><input id="iosSkip" type="checkbox"> 다음부터 자세한 안내 보지 않기</label></div>
+ <div id="iosGuide"><ol><li>‘확인 및 파일 공유’를 누르세요.</li><li>공유 메뉴에서 ‘이미지 저장’ 또는 ‘파일에 저장’을 선택하세요. GIF 원본 보관에는 파일 앱을 권장합니다.</li></ol><img id="iosGuideCapture" alt="아이폰 공유 메뉴에서 이미지 또는 파일 저장 선택" hidden><label id="iosSkipLabel" class="ios-checkbox"><input id="iosSkip" type="checkbox"> 다음부터 자세한 안내 보지 않기</label></div>
  <div id="iosFileInfo" class="ios-file-info" hidden><strong id="iosFileName"></strong><small id="iosFileDetails"></small></div>
  <p id="iosStatus" class="form-status" role="status"></p>
- <p id="iosSafariHint" class="ios-safari-hint" hidden>카카오톡 등 앱 내부에서는 공유 대상이 제한될 수 있습니다. 앱의 메뉴에서 ‘Safari로 열기’ 또는 ‘외부 브라우저로 열기’를 선택한 뒤 홈페이지에서 다시 저장해 주세요.</p>
+ <p id="iosSafariHint" class="ios-safari-hint" hidden>앱 내부에서 저장·공유가 제한되면 메뉴에서 Safari로 열거나 외부 브라우저로 열어 다시 시도하세요.</p>
+ <a id="androidSave" class="primary mobile-save" download hidden>갤러리 저장 ↓</a>
  <button id="iosConfirm" class="primary" type="button">확인 및 파일 공유</button>
  <button id="iosRetry" class="secondary ios-retry" type="button" hidden>파일 다시 준비</button>
- <div id="iosFallback" class="ios-fallback"><a id="iosFileDownload" class="secondary" download>파일 다운로드 ↓</a><a id="iosOpenImage" class="secondary" target="_blank" rel="noopener">이미지 열기</a></div>
- <p id="iosFallbackHint" class="hint">공유에 저장 항목이 없다면 Safari에서 파일 다운로드를 이용하거나 이미지를 열어 길게 눌러 보세요. 파일 앱의 다운로드 목록에서 원본을 확인할 수 있습니다. 앱에 따라 사진 공유 과정에서 이미지가 변환될 수 있습니다.</p>
+ <button id="iosShowFallback" class="text-button mobile-fallback-link" type="button" hidden>저장 항목이 보이지 않나요?</button>
+ <div id="iosFallback" class="ios-fallback" hidden><a id="iosFileDownload" class="secondary" download>파일 다운로드 ↓</a><a id="iosOpenImage" class="secondary" target="_blank" rel="noopener">이미지 열기</a></div>
+ <p id="iosFallbackHint" class="hint" hidden>공유에 저장 항목이 없다면 Safari에서 파일 다운로드를 이용하거나 이미지를 열어 길게 눌러 보세요. 파일 앱의 다운로드 목록에서 원본을 확인할 수 있습니다. 앱에 따라 사진 공유 과정에서 이미지가 변환될 수 있습니다.</p>
+ <p id="androidHint" class="hint" hidden>저장 위치는 브라우저 설정에 따라 갤러리 또는 내 파일의 다운로드 폴더일 수 있습니다.</p>
 </dialog>
 <script src="likes.js?v=1.2.0" defer></script>
 <script src="title.js?v=1.5.3" defer></script>
-<script src="ios-download.js?v=1.5.1" defer></script>
-<script src="app.js?v=1.5.2" defer></script>
+<script src="ios-download.js?v=1.5.5" defer></script>
+<script src="app.js?v=1.5.5" defer></script>
 <script src="board.js?v=1.2.0" defer></script>
 </body>
 </html>

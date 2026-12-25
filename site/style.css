@@ -87,3 +87,9 @@ dialog{border:0;max-height:93dvh;max-width:calc(100% - 24px);background:#fff;col
 .hero-heading h1 img{display:block;width:100%;max-width:100%;height:auto;max-height:none;object-fit:contain;margin:0 auto}
 @media(max-width:760px){.hero-copy{gap:12px}}
 @media(max-width:560px){.hero-copy{gap:10px}.hero-heading{padding:0}.hero-heading h1 img{height:auto;max-height:none}}
+
+/* V1.5.5: mobile save/share without cluttering the normal iPhone dialog. */
+.mobile-save{display:flex;align-items:center;justify-content:center;text-align:center;margin:8px 0;}
+.ios-download-dialog .mobile-share-secondary{background:#fff;color:var(--ink);border:1px solid #ccd6d3;}
+.mobile-fallback-link{display:block;margin:8px auto 0;min-height:44px;text-align:center;text-decoration:underline;}
+#androidHint{margin-bottom:0;}
