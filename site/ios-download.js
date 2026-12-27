@@ -5,6 +5,8 @@
  const isAndroid=!isIOS&&(/Android/i.test(ua)||navigator.userAgentData?.platform==="Android"),isMobile=isIOS||isAndroid;
  // This is only a hint. File sharing is always decided by actual capability.
  const likelyInApp=/KAKAOTALK|Instagram|FBAN|FBAV|LINE\/|NAVER|GSA\//i.test(ua);
+ const isSamsung=isAndroid&&!likelyInApp&&/SamsungBrowser/i.test(ua);
+ const homepage="https://secu-and-friends.github.io/";
  const dialog=$("iosDownloadDialog"),status=$("iosStatus"),confirm=$("iosConfirm"),storageKey="secu-ios-guide-skip-v1";
  const canOpen=typeof dialog?.showModal==="function";
  let cache=null,current=null,guideOnly=false,busy=false,shareFailed=false;
@@ -23,6 +25,11 @@
   return [s.source_original?"업로드 원본":"사이트 제공 파일",s.mime==="image/gif"?"GIF":"PNG",s.width&&s.height?s.width+" × "+s.height+" px":"",size].filter(Boolean).join(" · ");
  }
  function androidDialog(){return isAndroid&&!guideOnly;}
+ function androidHelp(show){
+  $("androidBrowserHelp").hidden=!(show&&androidDialog()&&!isSamsung);
+  $("androidBrowserStatus").textContent="";
+  $("androidManualAddress").hidden=true;
+ }
  function fallback(show,link=false){
   $("iosFallback").hidden=!show||androidDialog()||guideOnly;
   $("iosFallbackHint").hidden=$("iosFallback").hidden;
@@ -35,14 +42,20 @@
   const pending=!!active?.pending,ready=available(active?.file);
   const android=androidDialog();
   confirm.disabled=pending||!ready;
-  confirm.hidden=!android&&!pending&&!ready;
+  confirm.hidden=!pending&&!ready;
   confirm.textContent=pending?"공유 파일 준비 중…":android?"공유하기":"확인 및 파일 공유";
   $("iosRetry").hidden=active?.state!=="error";
-  if(pending){fallback(false);status.textContent=android?"저장할 수 있습니다. 공유 파일을 준비 중입니다.":"이미지 파일을 준비하고 있습니다.";return;}
-  if(ready){fallback(shareFailed);status.textContent=android?"갤러리에 저장하거나 메시지·카카오톡 등으로 공유하세요.":"이미지 파일이 준비되었습니다.";return;}
+  if(pending){androidHelp(false);fallback(false);status.textContent=android?"저장할 수 있습니다. 공유 파일을 준비 중입니다.":"이미지 파일을 준비하고 있습니다.";return;}
+  if(ready){androidHelp(false);fallback(shareFailed);status.textContent=android?"갤러리에 저장하거나 메시지·카카오톡 등으로 공유하세요.":"이미지 파일이 준비되었습니다.";return;}
   fallback(true);
   if(android){
-   status.textContent=active?.state==="error"?"공유 파일 준비에 실패했습니다. 다시 준비하거나 저장한 이미지로 공유하세요.":"파일 공유를 지원하지 않는 브라우저입니다. 저장한 이미지로 공유하거나 외부 브라우저에서 시도하세요.";
+   const transferError=active?.state==="error";
+   androidHelp(!transferError||likelyInApp);
+   status.textContent=transferError
+    ?"공유 파일 준비에 실패했습니다. 다시 준비하거나 저장한 이미지로 공유하세요."
+    :isSamsung?"현재 브라우저에서 파일 공유가 제한되었습니다. 저장 후 갤러리에서 공유해 주세요."
+    :likelyInApp?"앱 내부에서는 파일 공유가 제한되어 외부 브라우저로 연결합니다."
+    :"현재 브라우저에서는 파일 공유가 제한되어 외부 브라우저로 연결합니다.";
   }else{
    status.textContent=active?.state==="error"?"파일을 준비하지 못했습니다. 다시 준비하거나 아래 방법을 이용하세요.":"이 브라우저에서 파일 공유를 지원하지 않습니다. Safari에서 아래 방법을 이용하세요.";
    $("iosSafariHint").hidden=false;
@@ -83,7 +96,7 @@
   $("iosFileInfo").hidden=guide;
   $("androidSave").hidden=!android;
   $("androidHint").hidden=!android;
-  $("iosRetry").hidden=true;fallback(false);
+  $("iosRetry").hidden=true;androidHelp(false);fallback(false);
   $("iosDownloadTitle").textContent=guide?"아이폰 저장 안내":android?"이미지 저장 및 공유":"아이폰 이미지 저장";
   confirm.classList.toggle("mobile-share-secondary",android);
   confirm.hidden=false;confirm.textContent=guide?"확인":android?"공유하기":"확인 및 파일 공유";confirm.disabled=false;status.textContent="";
@@ -109,7 +122,7 @@
    await navigator.share({files:[file]});
    if(!dialog.open)return;
    status.textContent=android?"공유 요청을 완료했습니다. 전송 여부는 선택한 앱에서 확인하세요.":"공유 메뉴가 닫혔습니다. 사진·파일 앱에서 저장 여부를 확인하세요.";
-   fallback(false,!android);
+   androidHelp(false);fallback(false,!android);
   }catch(e){
    if(!dialog.open)return;
    if(e.name==="AbortError"){
@@ -118,7 +131,10 @@
    }else{
     shareFailed=true;
     fallback(!android);
-    status.textContent=android?"파일 공유가 제한되었습니다. 저장 후 갤러리에서 공유하거나 외부 브라우저에서 시도하세요.":"파일 공유가 제한되었습니다. 아래 대체 방법을 이용해 주세요.";
+    status.textContent=android
+     ?isSamsung?"파일 공유가 제한되었습니다. 다시 시도하거나 저장 후 갤러리에서 공유해 주세요.":"파일 공유가 제한되었습니다. 외부 브라우저에서 다시 시도하거나 저장 후 갤러리에서 공유해 주세요."
+     :"파일 공유가 제한되었습니다. 아래 대체 방법을 이용해 주세요.";
+    if(android&&!isSamsung){confirm.hidden=likelyInApp;androidHelp(true);}
     if(!android)$("iosSafariHint").hidden=false;
    }
   }finally{busy=false;confirm.disabled=false;}
@@ -141,6 +157,20 @@
  $("iosShowFallback").onclick=()=>{shareFailed=true;fallback(true);$("iosSafariHint").hidden=false;};
  $("iosFileDownload").addEventListener("click",()=>{remember();status.textContent="파일 다운로드를 요청했습니다. Safari 다운로드 목록 또는 파일 앱에서 확인해 주세요.";});
  $("iosOpenImage").addEventListener("click",remember);
+ $("androidOpenSamsung").addEventListener("click",()=>{
+  $("androidBrowserStatus").textContent="삼성 인터넷이 열리지 않으면 아래 주소 복사 기능을 이용해 주세요.";
+ });
+ $("androidCopyAddress").onclick=async()=>{
+  const message=$("androidBrowserStatus"),field=$("androidManualAddress");
+  try{
+   if(typeof navigator.clipboard?.writeText!=="function")throw Error("Clipboard unavailable");
+   await navigator.clipboard.writeText(homepage);
+   message.textContent="주소를 복사했습니다. 삼성 인터넷 주소창에 붙여넣어 주세요.";
+  }catch{
+   field.hidden=false;field.focus();field.select();
+   message.textContent="선택된 주소를 길게 눌러 복사한 뒤 삼성 인터넷에서 열어 주세요.";
+  }
+ };
  $("androidSave").addEventListener("click",()=>{status.textContent="다운로드를 요청했습니다. 갤러리 또는 내 파일의 다운로드에서 확인해 주세요.";});
  $("iosClose").onclick=()=>{if(!busy)dialog.close();};
  dialog.addEventListener("cancel",e=>{if(busy)e.preventDefault();});

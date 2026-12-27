@@ -93,3 +93,11 @@ dialog{border:0;max-height:93dvh;max-width:calc(100% - 24px);background:#fff;col
 .ios-download-dialog .mobile-share-secondary{background:#fff;color:var(--ink);border:1px solid #ccd6d3;}
 .mobile-fallback-link{display:block;margin:8px auto 0;min-height:44px;text-align:center;text-decoration:underline;}
 #androidHint{margin-bottom:0;}
+
+/* V1.5.6: Samsung Internet handoff shown only if Android file sharing is restricted. */
+.android-browser-help{margin:8px 0 0;padding:0;}
+.android-browser-action{display:flex;width:100%;min-height:46px;}
+.android-browser-help .hint{margin:8px 0 0;overflow-wrap:anywhere;}
+.android-copy-address{display:block;margin:4px auto 0;min-height:44px;text-decoration:underline;}
+#androidManualAddress{width:100%;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:8px;}
+#androidBrowserStatus:empty{display:none;}
