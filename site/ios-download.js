@@ -9,7 +9,7 @@
  const homepage="https://secu-and-friends.github.io/";
  const dialog=$("iosDownloadDialog"),status=$("iosStatus"),confirm=$("iosConfirm"),storageKey="secu-ios-guide-skip-v1";
  const canOpen=typeof dialog?.showModal==="function";
- let cache=null,current=null,guideOnly=false,busy=false,shareFailed=false;
+ let cache=null,current=null,guideOnly=false,busy=false,shareFailed=false,resumed=false,androidAddress=homepage;
  function skipped(){try{return localStorage.getItem(storageKey)==="1";}catch{return false;}}
  function remember(){if(!isIOS||$("iosGuide").hidden||guideOnly)return;try{if($("iosSkip").checked)localStorage.setItem(storageKey,"1");else localStorage.removeItem(storageKey);}catch{}}
  function source(item){
@@ -17,6 +17,22 @@
   if(x&&typeof x.url==="string"&&x.filename&&["image/png","image/gif"].includes(x.mime))return x;
   // During deployment a stale manifest can only provide the prior downloadable bytes.
   return {url:item.url,filename:item.filename,mime:item.format==="GIF"?"image/gif":"image/png",size:item.size,width:item.width,height:item.height,source_original:false};
+ }
+ // A public image ID (not the file URL to fetch) is passed across browsers.
+ // Use the manifest's stable source-path identity, not an order-dependent tile ID.
+ function shareKey(item){
+  const key=item?.like_key||item?.relative_path||item?.url;
+  return typeof key==="string"?key:"";
+ }
+ function shareAddress(item){
+  const key=shareKey(item),address=new URL(homepage);
+  if(key)address.searchParams.set("share_image",key);
+  return address.href;
+ }
+ function setAndroidAddress(item){
+  androidAddress=shareAddress(item);
+  $("androidOpenSamsung").href=androidAddress.replace(/^https:\/\//,"intent://")+"#Intent;scheme=https;package=com.sec.android.app.sbrowser;S.browser_fallback_url="+encodeURIComponent(androidAddress)+";end";
+  $("androidManualAddress").value=androidAddress;
  }
  function shareSupported(){return typeof navigator.share==="function"&&typeof navigator.canShare==="function"&&typeof File==="function"&&typeof Blob==="function";}
  function available(file){try{return !!(file&&shareSupported()&&navigator.canShare({files:[file]}));}catch{return false;}}
@@ -46,7 +62,7 @@
   confirm.textContent=pending?"공유 파일 준비 중…":android?"공유하기":"확인 및 파일 공유";
   $("iosRetry").hidden=active?.state!=="error";
   if(pending){androidHelp(false);fallback(false);status.textContent=android?"저장할 수 있습니다. 공유 파일을 준비 중입니다.":"이미지 파일을 준비하고 있습니다.";return;}
-  if(ready){androidHelp(false);fallback(shareFailed);status.textContent=android?"갤러리에 저장하거나 메시지·카카오톡 등으로 공유하세요.":"이미지 파일이 준비되었습니다.";return;}
+  if(ready){androidHelp(false);fallback(shareFailed);status.textContent=android?(resumed?"선택한 이미지가 준비되었습니다. 공유하기를 누르세요.":"갤러리에 저장하거나 메시지·카카오톡 등으로 공유하세요."):"이미지 파일이 준비되었습니다.";return;}
   fallback(true);
   if(android){
    const transferError=active?.state==="error";
@@ -139,9 +155,11 @@
    }
   }finally{busy=false;confirm.disabled=false;}
  }
- function open(item){
+ function open(item,{handoff=false}={}){
   const s=source(item);
   if(!canOpen||!isMobile||busy)return;
+  resumed=Boolean(handoff&&isAndroid);
+  if(isAndroid)setAndroidAddress(item);
   prepareSource(s,cache?.url===s.url&&cache?.state==="error");
   reveal(s,false,false,{url:item.url,filename:item.filename});
   // Keep the user's existing iPhone preference. Android always presents both choices.
@@ -164,11 +182,11 @@
   const message=$("androidBrowserStatus"),field=$("androidManualAddress");
   try{
    if(typeof navigator.clipboard?.writeText!=="function")throw Error("Clipboard unavailable");
-   await navigator.clipboard.writeText(homepage);
-   message.textContent="주소를 복사했습니다. 삼성 인터넷 주소창에 붙여넣어 주세요.";
+   await navigator.clipboard.writeText(androidAddress);
+   message.textContent="선택한 이미지 주소를 복사했습니다. 삼성 인터넷 주소창에 붙여넣어 주세요.";
   }catch{
    field.hidden=false;field.focus();field.select();
-   message.textContent="선택된 주소를 길게 눌러 복사한 뒤 삼성 인터넷에서 열어 주세요.";
+   message.textContent="선택된 이미지 주소를 길게 눌러 복사한 뒤 삼성 인터넷에서 열어 주세요.";
   }
  };
  $("androidSave").addEventListener("click",()=>{status.textContent="다운로드를 요청했습니다. 갤러리 또는 내 파일의 다운로드에서 확인해 주세요.";});
@@ -178,5 +196,5 @@
   $("iosHelpGuide").onclick=()=>reveal(null,true,true);
   $("iosPreviewGuide").hidden=!isIOS;$("iosPreviewGuide").onclick=()=>reveal(null,true,true);
  }else{$("iosHelpGuide").hidden=true;$("iosPreviewGuide").hidden=true;}
- window.SecuDownload={isIOS,isAndroid,isMobile,canOpen,source,prepare,open};
+ window.SecuDownload={isIOS,isAndroid,isMobile,canOpen,source,prepare,open,shareKey,shareAddress};
 })();

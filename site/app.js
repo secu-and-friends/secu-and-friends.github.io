@@ -137,17 +137,43 @@ $("selectionDownload").onclick=async()=>{
  }catch(e){alert("선택한 파일을 준비하지 못했습니다. 다시 시도해 주세요.");}
  finally{btn.disabled=false;btn.textContent=old;updateSelection();}
 };
-function switchCategory(next){
+function switchCategory(next,initialItem=null){
  if(!manifest||!manifest.categories[next])return;
  category=next;
  const data=manifest.categories[next];
- groups=data.groups;items=data.items;activeGroup="";filtered=[];currentPage=1;selected.clear();selecting=false;
+ groups=data.groups;items=data.items;activeGroup="";filtered=[];currentPage=initialItem?Math.max(1,Math.floor(items.indexOf(initialItem)/PAGE_SIZE)+1):1;selected.clear();selecting=false;
  $("selectMode").textContent="여러 장 선택";$("search").value="";
  $("charactersSection").hidden=next==="SPECIAL";
  document.querySelectorAll("[data-category]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.category===next)));
  $("expression").replaceChildren(new Option("모든 표현",""));
  for(const exp of new Set(items.map(it=>it.label)))$("expression").append(new Option(exp,exp));
  renderCharacters();renderGallery();
+}
+// The external browser receives a stable manifest key. Never fetch arbitrary URLs
+// from a query parameter. Only a single exact match in the published manifest opens.
+function openInitialGallery(){
+ const key=new URLSearchParams(window.location.search).get("share_image");
+ if(key&&typeof window.SecuDownload?.shareKey==="function"){
+  const matches=[];
+  for(const name of ["IMAGE","GIF","SPECIAL"]){
+   for(const item of manifest.categories[name].items){
+    if(window.SecuDownload.shareKey(item)===key)matches.push({name,item});
+   }
+  }
+  if(matches.length===1){
+   const {name,item}=matches[0];
+   switchCategory(name,item);
+   if(window.SecuDownload.isAndroid&&window.SecuDownload.canOpen){
+    // This is a fresh browser document, so only open the dialog and preload the
+    // file. The native share sheet still requires a real click on its button.
+    window.SecuDownload.open(item,{handoff:true});
+   }else showPreview(item);
+   return;
+  }
+  $("shareLinkNotice").textContent="선택한 이미지를 찾을 수 없습니다. 삭제되었거나 파일명이 변경되었을 수 있습니다.";
+  $("shareLinkNotice").hidden=false;
+ }
+ switchCategory("IMAGE");
 }
 document.querySelectorAll("[data-category]").forEach(button=>button.onclick=()=>switchCategory(button.dataset.category));
 $("noticeOpen").onclick=()=>$("noticeDialog").showModal();
@@ -168,5 +194,5 @@ fetch("manifest.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error();return
   $("heroArt").removeAttribute("aria-hidden");
   for(const item of data.main){const card=el("div","main-card"),img=makeImg(item.url,item.alt);img.loading="eager";card.append(img);$("heroArt").append(card);}
  }
- switchCategory("IMAGE");
+ openInitialGallery();
 }).catch(()=>{$("gallery").replaceChildren(el("p","empty","이미지를 불러오지 못했습니다. 잠시 후 새로고침해 주세요."));});
