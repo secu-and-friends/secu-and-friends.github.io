@@ -13,15 +13,16 @@ CHARACTERS = [
  ("8. 팬스fence 베리barry","팬스 & 베리","FENCE & BARRY"), ("9. 구니Gunee","구니","GUNEE"),
  ("10. 세이프Safe","세이프","SAFE"),
 ]
+GROUP_CHARACTER = ("50. 단체이미지", "단체", "FRIENDS")
 LABELS = {"어":"어?", "감동이야":"감동이야", "궁금":"궁금", "퇴근이다":"퇴근이다!", "흥":"흥!"}
 ORDER = {"감동이야":0,"궁금":1,"어?":2,"퇴근이다!":3,"흥!":4}
 def url(p):
  return quote(p.as_posix(),safe="/")
-def label_for(name):
+def label_for(name,group=False):
  stem=Path(name).stem
  parts=stem.split("_")
  if len(parts)>1:
-  if parts[0:2] == ["Fence","Barry"]: parts=parts[2:]
+  if parts[0:2] == ["Fence","Barry"] or (group and [p.casefold() for p in parts[:2]]==["secu","friends"]): parts=parts[2:]
   else: parts=parts[1:]
   if parts and re.fullmatch(r"\d+",parts[-1]): parts.pop()
   if parts: stem=" ".join(parts)
@@ -161,13 +162,17 @@ def add_item(path,folder,ko,en,index,i,category):
  thumb.parent.mkdir(parents=True,exist_ok=True)
  if not thumb.exists(): thumb.write_bytes(thumb_bytes)
  asset_url=url(dest.relative_to(OUT))+"?v="+sha256_file(dest)[:24]
- return {"id":f"{index}-{i}","source_sha256":sha256_file(path),"like_key":unicodedata.normalize("NFC",path.relative_to(SOURCE).as_posix()),"group":str(index),"character":ko,"english":en,"label":label_for(path.name) if category!="SPECIAL" else path.stem.replace("_"," "),"folder":folder,"filename":dest.name,"url":asset_url,"thumb":url(thumb.relative_to(OUT)),"relative_path":dest.relative_to(OUT).as_posix(),"width":w,"height":h,"size":dest.stat().st_size,"category":category,"format":"GIF" if ext==".gif" else "PNG","ios_original":ios_original(path,dest)}
+ return {"id":f"{index}-{i}","source_sha256":sha256_file(path),"like_key":unicodedata.normalize("NFC",path.relative_to(SOURCE).as_posix()),"group":str(index),"character":ko,"english":en,"label":label_for(path.name,group=folder==GROUP_CHARACTER[0]) if category!="SPECIAL" else path.stem.replace("_"," "),"folder":folder,"filename":dest.name,"url":asset_url,"thumb":url(thumb.relative_to(OUT)),"relative_path":dest.relative_to(OUT).as_posix(),"width":w,"height":h,"size":dest.stat().st_size,"category":category,"format":"GIF" if ext==".gif" else "PNG","ios_original":ios_original(path,dest)}
 if OUT.exists(): shutil.rmtree(OUT)
 shutil.copytree(ROOT/"site",OUT)
 categories={name:{"groups":[],"items":[]} for name in ("IMAGE","GIF","SPECIAL")}
-known={folder for folder,_,_ in CHARACTERS}
+known={folder for folder,_,_ in CHARACTERS}|{GROUP_CHARACTER[0]}
 extras=[(p.name,p.name,"") for p in sorted(SOURCE.iterdir(),key=natural_key) if p.is_dir() and p.name not in known and p.name.upper() not in {"MAIN","SPECIAL","TITLE"}] if SOURCE.exists() else []
-for index,(folder,ko,en) in enumerate(CHARACTERS+extras,1):
+# An independent, stable group ID avoids changing existing character IDs or
+# paths when the team gallery is added.
+gallery_characters=[(index,*entry) for index,entry in enumerate(CHARACTERS+extras,1)]
+gallery_characters.append(("friends",*GROUP_CHARACTER))
+for index,folder,ko,en in gallery_characters:
  directory=SOURCE/folder
  if not directory.is_dir(): continue
  by_category={"IMAGE":[],"GIF":[]}
@@ -228,6 +233,6 @@ notice=""
 if notice_path.is_file():
  raw=notice_path.read_bytes()
  notice=raw.decode("utf-16" if raw.startswith((b"\xff\xfe",b"\xfe\xff")) else "utf-8-sig")
-manifest={"source_hash_version":1,"main_source_hash_version":1,"categories":categories,"groups":categories["IMAGE"]["groups"],"items":all_items,"main":main,"notice":notice}
+manifest={"source_hash_version":1,"group_gallery_version":1,"main_source_hash_version":1,"categories":categories,"groups":categories["IMAGE"]["groups"],"items":all_items,"main":main,"notice":notice}
 (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False),encoding="utf-8")
 print(f"Built {len(all_items)} images: "+", ".join(f"{cat} {len(data['items'])}" for cat,data in categories.items())+f"; main {len(main)}.")

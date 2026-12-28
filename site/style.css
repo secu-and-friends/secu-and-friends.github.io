@@ -106,3 +106,7 @@ dialog{border:0;max-height:93dvh;max-width:calc(100% - 24px);background:#fff;col
 .new-badge{position:absolute;top:7px;right:7px;background:#c52836;color:#fff;border-radius:5px;padding:3px 6px;font-size:10px;line-height:1.2;font-weight:900;letter-spacing:.025em;pointer-events:none;box-shadow:0 1px 4px #0002}
 .tile.is-selecting .new-badge{top:40px}
 @media(max-width:560px){.new-badge{top:5px;right:5px;font-size:9px;padding:3px 5px}.tile.is-selecting .new-badge{top:39px}}
+
+/* V1.5.13 — keep all character selectors (including the team gallery) in one row. */
+.character-list{grid-auto-flow:column;grid-auto-columns:minmax(72px,1fr)}
+@media(max-width:560px){.character-list{grid-auto-columns:72px}}
