@@ -161,7 +161,7 @@ def add_item(path,folder,ko,en,index,i,category):
  thumb.parent.mkdir(parents=True,exist_ok=True)
  if not thumb.exists(): thumb.write_bytes(thumb_bytes)
  asset_url=url(dest.relative_to(OUT))+"?v="+sha256_file(dest)[:24]
- return {"id":f"{index}-{i}","like_key":unicodedata.normalize("NFC",path.relative_to(SOURCE).as_posix()),"group":str(index),"character":ko,"english":en,"label":label_for(path.name) if category!="SPECIAL" else path.stem.replace("_"," "),"folder":folder,"filename":dest.name,"url":asset_url,"thumb":url(thumb.relative_to(OUT)),"relative_path":dest.relative_to(OUT).as_posix(),"width":w,"height":h,"size":dest.stat().st_size,"category":category,"format":"GIF" if ext==".gif" else "PNG","ios_original":ios_original(path,dest)}
+ return {"id":f"{index}-{i}","source_sha256":sha256_file(path),"like_key":unicodedata.normalize("NFC",path.relative_to(SOURCE).as_posix()),"group":str(index),"character":ko,"english":en,"label":label_for(path.name) if category!="SPECIAL" else path.stem.replace("_"," "),"folder":folder,"filename":dest.name,"url":asset_url,"thumb":url(thumb.relative_to(OUT)),"relative_path":dest.relative_to(OUT).as_posix(),"width":w,"height":h,"size":dest.stat().st_size,"category":category,"format":"GIF" if ext==".gif" else "PNG","ios_original":ios_original(path,dest)}
 if OUT.exists(): shutil.rmtree(OUT)
 shutil.copytree(ROOT/"site",OUT)
 categories={name:{"groups":[],"items":[]} for name in ("IMAGE","GIF","SPECIAL")}
@@ -228,6 +228,6 @@ notice=""
 if notice_path.is_file():
  raw=notice_path.read_bytes()
  notice=raw.decode("utf-16" if raw.startswith((b"\xff\xfe",b"\xfe\xff")) else "utf-8-sig")
-manifest={"categories":categories,"groups":categories["IMAGE"]["groups"],"items":all_items,"main":main,"notice":notice}
+manifest={"source_hash_version":1,"categories":categories,"groups":categories["IMAGE"]["groups"],"items":all_items,"main":main,"notice":notice}
 (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False),encoding="utf-8")
 print(f"Built {len(all_items)} images: "+", ".join(f"{cat} {len(data['items'])}" for cat,data in categories.items())+f"; main {len(main)}.")

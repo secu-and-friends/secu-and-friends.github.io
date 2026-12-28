@@ -65,7 +65,7 @@ function renderGallery(){
  const fragment=document.createDocumentFragment();
  for(const item of filtered.slice(start,end)){
   const tile=el("article","tile");if(selected.has(item.id))tile.classList.add("selected");
-  const photo=el("button","tile-photo");photo.type="button";photo.setAttribute("aria-label",item.character+" "+item.label+" 확대 보기");photo.append(makeImg(item.format==="GIF"?item.url:item.thumb,item.character+" "+item.label));if(item.format==="GIF")photo.append(el("span","gif-label","GIF"));photo.addEventListener("click",()=>showPreview(item));
+  const photo=el("button","tile-photo");photo.type="button";photo.setAttribute("aria-label",item.character+" "+item.label+" 확대 보기");photo.append(makeImg(item.format==="GIF"?item.url:item.thumb,item.character+" "+item.label));if(item.format==="GIF")photo.append(el("span","gif-label","GIF"));if(window.SecuNewImages?.isNew(item)){photo.append(el("span","new-badge","NEW"));photo.setAttribute("aria-label",item.character+" "+item.label+" 신규 이미지 확대 보기");}if(selecting)tile.classList.add("is-selecting");photo.addEventListener("click",()=>showPreview(item));
   const body=el("div","tile-body");const nameRow=el("div","tile-name-row");nameRow.append(el("span","tile-character",item.character),window.SecuLikes.makeButton(item));body.append(el("span","tile-label",item.label),nameRow);
   const a=el("a","mini-save","저장 ↓");a.href=item.url;a.download=item.filename;if(window.SecuDownload?.isIOS){const source=window.SecuDownload.source(item);a.href=source.url;a.download=source.filename;}a.setAttribute("aria-label",item.character+" "+item.label+" 이미지 저장");a.addEventListener("click",e=>{if(window.SecuDownload?.isMobile&&window.SecuDownload.canOpen){e.preventDefault();window.SecuDownload.open(item);}});body.append(a);tile.append(photo,body);
   if(selecting){const checkbox=el("input","check");checkbox.type="checkbox";checkbox.checked=selected.has(item.id);checkbox.setAttribute("aria-label",item.character+" "+item.label+" 선택");checkbox.onchange=()=>{if(checkbox.checked)selected.add(item.id);else selected.delete(item.id);tile.classList.toggle("selected",checkbox.checked);updateSelection();};tile.append(checkbox);}
@@ -181,6 +181,7 @@ $("noticeClose").onclick=()=>$("noticeDialog").close();
 $("noticeDialog").addEventListener("click",e=>{if(e.target===$("noticeDialog"))$("noticeDialog").close();});
 fetch("manifest.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{
  manifest=data;
+ window.SecuNewImages?.start(data);
  if(!data.main.length){
   $("heroArt").hidden=true;
   $("heroArt").closest(".hero").classList.add("no-art");
