@@ -196,7 +196,7 @@ if main_folder.is_dir():
   # Fingerprint the delivered bytes so a different image never reuses a cached hero URL.
   fingerprinted=dest.with_name(f"{i}-{sha256_file(dest)[:24]}{dest.suffix}")
   dest.rename(fingerprinted)
-  main.append({"url":url(fingerprinted.relative_to(OUT)),"width":w,"height":h,"alt":path.stem})
+  main.append({"url":url(fingerprinted.relative_to(OUT)),"width":w,"height":h,"alt":path.stem,"source_key":unicodedata.normalize("NFC",path.relative_to(SOURCE).as_posix()),"source_sha256":sha256_file(path)})
 # TITLE is a separate catalogue; preserve PNG artwork byte-for-byte.
 titles=[]
 title_folder=SOURCE/"TITLE"
@@ -228,6 +228,6 @@ notice=""
 if notice_path.is_file():
  raw=notice_path.read_bytes()
  notice=raw.decode("utf-16" if raw.startswith((b"\xff\xfe",b"\xfe\xff")) else "utf-8-sig")
-manifest={"source_hash_version":1,"categories":categories,"groups":categories["IMAGE"]["groups"],"items":all_items,"main":main,"notice":notice}
+manifest={"source_hash_version":1,"main_source_hash_version":1,"categories":categories,"groups":categories["IMAGE"]["groups"],"items":all_items,"main":main,"notice":notice}
 (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False),encoding="utf-8")
 print(f"Built {len(all_items)} images: "+", ".join(f"{cat} {len(data['items'])}" for cat,data in categories.items())+f"; main {len(main)}.")
