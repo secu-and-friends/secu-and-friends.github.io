@@ -120,7 +120,7 @@ footer{border-top:1px solid #ffffff12;padding:21px 0;color:#a6a0a7;font-size:12p
     img.addEventListener("error",()=>img.remove());
     img.src="./cinema-standby.png";
     landing.append(title,img);screen.replaceChildren(landing);
-    details.replaceChildren(el("h2","",hasMovies?"상영작을 선택해 주세요":"현재 상영작 없음"));
+    details.replaceChildren(el("h2","",hasMovies?"아래 목록에서 상영작을 선택해 주세요.":"현재 상영작 없음"));
   }
   function openPlayer(m){
     if(m.status!=="published")return;
