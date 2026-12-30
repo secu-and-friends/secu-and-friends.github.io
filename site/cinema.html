@@ -120,12 +120,18 @@ footer{border-top:1px solid #ffffff12;padding:21px 0;color:#a6a0a7;font-size:12p
       el("h2","",m.title),el("div","meta",m.duration||""),el("p","",m.description||""),el("div","rule"),
       el("small","",m.status==="published"?"SECU & FRIENDS 홈페이지 전용 상영":"정식 상영을 준비하고 있습니다."));
   }
+  function screeningOrder(movies){
+    const published=movies.filter(m=>m.status==="published");
+    const upcoming=movies.filter(m=>m.status==="upcoming");
+    return published.length?[published[published.length-1],...published.slice(0,-1),...upcoming]:upcoming;
+  }
   try{
     const res=await fetch(WORKER+"/catalog",{cache:"no-store",referrerPolicy:"origin"});
     if(!res.ok)throw Error("목록 로드 실패");
     const data=await res.json();if(data.schema!==1||!Array.isArray(data.movies))throw Error("목록 형식 오류");
     rev=data.revision;shelf.replaceChildren();
-    for(const m of data.movies){
+    const ordered=screeningOrder(data.movies);
+    for(const m of ordered){
       const card=el("article","movie");card.dataset.id=m.id;
       const btn=el("button","movie-button");const art=el("div","movie-art");
       if(m.poster){
@@ -140,7 +146,7 @@ footer{border-top:1px solid #ffffff12;padding:21px 0;color:#a6a0a7;font-size:12p
       const copy=el("div","movie-copy");copy.append(el("h3","",m.title),el("p","",m.status==="published"?"현재 시청 가능":"상영 준비 중"));btn.append(art,copy);card.append(btn);shelf.append(card);
       btn.addEventListener("click",()=>{select(m);document.getElementById("screening").scrollIntoView({behavior:"smooth",block:"center"});});
     }
-    const first=data.movies.find(m=>m.status==="published")||data.movies[0];
+    const first=ordered[0];
     if(first)select(first);
     else{screen.replaceChildren(el("div","screen-landing","상영 예정 작품을 준비 중입니다."));details.replaceChildren(el("h2","","상영 준비 중"));}
   }catch(e){
