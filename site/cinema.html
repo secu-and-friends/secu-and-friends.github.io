@@ -62,20 +62,23 @@ footer{border-top:1px solid #ffffff12;padding:21px 0;color:#a6a0a7;font-size:12p
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
  .movie-art.has-poster{padding:0}.movie-art.has-poster::before{display:none}.movie-art img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
  .screen-landing.has-poster{background-position:center;background-size:cover}.screen-landing.has-poster::before{background:#0006}
+.movie-copy .movie-duration{font-size:12px;color:var(--gold);margin:7px 0 0}
+.movie-copy .movie-description{font-size:13px;color:#c7c2c6;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}
+.play-trigger{border:0;background:transparent;color:inherit;padding:0;cursor:pointer;position:relative}.play-trigger:hover .play{transform:scale(1.06);background:#ffe0a4}.movie-button{height:100%;display:flex;flex-direction:column}.movie-art{width:100%}.movie-copy{width:100%}.movie-copy{overflow-wrap:anywhere}
+@media(max-width:520px){.movie-copy .movie-description{font-size:12px}.home{font-size:11px;white-space:nowrap}.brand{font-size:16px}}
 </style>
 </head>
 <body>
 <header>
  <div class="wrap header-inner">
   <a class="brand" href="#top">SECU CINEMA <span>시큐 영화관</span></a>
-  <a class="home" href="./"><span class="arrow" aria-hidden="true">←</span> SECU &amp; FRIENDS</a>
+  <a class="home" href="./"><span class="arrow" aria-hidden="true">←</span> 시큐 이미지 화면으로 돌아가기</a>
  </div>
 </header>
 <main id="top" class="wrap">
  <section class="hero" aria-labelledby="hero-title">
   <div class="hero-head">
-   <div><h1 id="hero-title">SECU CINEMA</h1><p>시큐와 친구들의 영상관</p></div>
-   <a class="works-link" href="#works">상영작 보기 ↓</a>
+   <h1 id="hero-title">SECU CINEMA</h1>
   </div>
   <article class="screening" id="screening">
    <div class="screen" id="screen"><div class="screen-landing">상영작 불러오는 중…</div></div>
@@ -83,7 +86,7 @@ footer{border-top:1px solid #ffffff12;padding:21px 0;color:#a6a0a7;font-size:12p
   </article>
  </section>
  <section class="shelf" id="works" aria-labelledby="works-title">
-  <div class="section-top"><h2 id="works-title">상영작</h2><p>현재 상영 및 상영 예정 작품</p></div>
+  <div class="section-top"><h2 id="works-title">상영작</h2></div>
   <div class="movies"></div>
  </section>
 </main>
@@ -97,8 +100,8 @@ footer{border-top:1px solid #ffffff12;padding:21px 0;color:#a6a0a7;font-size:12p
   function posterURL(m){return WORKER+"/poster?id="+encodeURIComponent(m.id)+"&v="+encodeURIComponent(rev);}
   function openPlayer(m){
     if(m.status!=="published"||screen.querySelector("iframe"))return;
-    const frame=el("iframe");frame.title=m.title;frame.referrerPolicy="origin";frame.allow="fullscreen";frame.allowFullscreen=true;
-    frame.src=WORKER+"/embed?id="+encodeURIComponent(m.id);screen.replaceChildren(frame);
+    const frame=el("iframe");frame.title=m.title;frame.referrerPolicy="origin";frame.allow="autoplay; fullscreen";frame.allowFullscreen=true;
+    frame.src=WORKER+"/embed?id="+encodeURIComponent(m.id)+"&autoplay=1";screen.replaceChildren(frame);
   }
   function select(m){
     selected=m.id;
@@ -111,19 +114,17 @@ footer{border-top:1px solid #ffffff12;padding:21px 0;color:#a6a0a7;font-size:12p
       landing.append(img);stage.style.position="relative";
     }
     if(m.status==="published"){
-      const btn=el("button","play");btn.setAttribute("aria-label",m.title+" 플레이어 열기");
-      btn.append(el("span","triangle"));btn.addEventListener("click",()=>openPlayer(m));
-      stage.append(btn,el("span","play-label","플레이어 열기"));
-    }else stage.append(el("span","play-label","상영 준비 중"));
+      const btn=el("button","play-trigger");btn.setAttribute("aria-label",m.title+" 플레이어 열기");
+      const icon=el("span","play");icon.append(el("span","triangle"));
+      btn.append(icon,el("span","play-label","플레이어 열기"));btn.addEventListener("click",()=>openPlayer(m));
+      stage.append(btn);
+    }
     landing.append(stage);screen.replaceChildren(landing);
-    details.replaceChildren(el("div","state",m.status==="published"?"현재 상영 중":"상영 예정"),
-      el("h2","",m.title),el("div","meta",m.duration||""),el("p","",m.description||""),el("div","rule"),
-      el("small","",m.status==="published"?"SECU & FRIENDS 홈페이지 전용 상영":"정식 상영을 준비하고 있습니다."));
+    details.replaceChildren(el("div","state","현재 상영 중"),el("h2","",m.title));
   }
   function screeningOrder(movies){
     const published=movies.filter(m=>m.status==="published");
-    const upcoming=movies.filter(m=>m.status==="upcoming");
-    return published.length?[published[published.length-1],...published.slice(0,-1),...upcoming]:upcoming;
+    return published.length?[published[published.length-1],...published.slice(0,-1)]:[];
   }
   try{
     const res=await fetch(WORKER+"/catalog",{cache:"no-store",referrerPolicy:"origin"});
@@ -143,12 +144,15 @@ footer{border-top:1px solid #ffffff12;padding:21px 0;color:#a6a0a7;font-size:12p
         art.append(el("strong","",m.id==="test"?"SECU CINEMA":m.id==="the-first-secu"?"THE FIRST SECU":m.id==="live-show"?"SECU LIVE SHOW":m.title));
         if(["test","the-first-secu","live-show"].includes(m.id))art.append(el("span","",m.title));
       }
-      const copy=el("div","movie-copy");copy.append(el("h3","",m.title),el("p","",m.status==="published"?"현재 시청 가능":"상영 준비 중"));btn.append(art,copy);card.append(btn);shelf.append(card);
+      const copy=el("div","movie-copy");copy.append(el("h3","",m.title));
+      if(m.duration)copy.append(el("p","movie-duration","상영 시간 · "+m.duration));
+      if(m.description)copy.append(el("p","movie-description",m.description));
+      btn.append(art,copy);card.append(btn);shelf.append(card);
       btn.addEventListener("click",()=>{select(m);document.getElementById("screening").scrollIntoView({behavior:"smooth",block:"center"});});
     }
     const first=ordered[0];
     if(first)select(first);
-    else{screen.replaceChildren(el("div","screen-landing","상영 예정 작품을 준비 중입니다."));details.replaceChildren(el("h2","","상영 준비 중"));}
+    else{screen.replaceChildren(el("div","screen-landing","현재 상영작이 없습니다."));details.replaceChildren(el("h2","","현재 상영작 없음"));}
   }catch(e){
     // Do not retain stale playable test markup when catalog is unavailable.
     shelf.replaceChildren();screen.replaceChildren(el("div","screen-landing","영화관 목록을 불러오지 못했습니다."));
