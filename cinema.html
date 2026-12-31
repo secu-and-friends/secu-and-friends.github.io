@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, noarchive">
+<meta name="theme-color" content="#101014">
+<title>SECU CINEMA | 시큐 영화관</title>
+<style>
+:root{color-scheme:dark;--bg:#111114;--panel:#19191e;--line:#332d25;--gold:#dfc38d;--muted:#a9a6ad;--white:#f5f1eb;--serif:Georgia,'Times New Roman',serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--white);font-family:system-ui,-apple-system,'Segoe UI','Malgun Gothic',sans-serif;line-height:1.5}
+a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}a:focus-visible,button:focus-visible{outline:2px solid #f4d59c;outline-offset:5px}
+.wrap{max-width:1200px;width:100%;margin:auto;padding-inline:32px}
+header{height:72px;border-bottom:1px solid #ffffff12;background:#151519}
+.header-inner{height:100%;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{font-family:var(--serif);color:var(--gold);font-size:24px;letter-spacing:.07em;font-weight:bold;white-space:nowrap}
+.brand span{font-family:system-ui,sans-serif;font-weight:400;font-size:12px;letter-spacing:0;color:#bfb5a7;margin-left:10px}
+.home{font-size:13px;color:#d9d2c9;display:flex;align-items:center;gap:9px}
+.home:hover{color:var(--gold)}.home .arrow{font-size:17px}
+.hero{padding-top:48px;padding-bottom:42px}
+.hero-head{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:21px}
+h1{font-family:var(--serif);font-size:clamp(36px,6vw,66px);line-height:1;letter-spacing:.035em;color:var(--gold);margin:0;font-weight:500}
+.hero-head p{margin:9px 0 1px;color:#a8a4aa;font-size:14px}
+.works-link{font-size:13px;color:var(--gold);border-bottom:1px solid #8a754d;padding-bottom:4px;white-space:nowrap}
+.screening{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(260px,1fr);gap:0;border:1px solid #443a2c;border-radius:16px;overflow:hidden;background:#19191e;box-shadow:0 22px 70px #0005}
+.screen{position:relative;aspect-ratio:16/9;overflow:hidden;background:#0a0a0c;align-self:center}
+.screen iframe{width:100%;height:100%;border:0;display:block}
+.screen-landing{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 30%,#4a3a28 0%,#201b19 42%,#08080a 80%);}
+.screen-landing::before{content:"";position:absolute;inset:0;background:linear-gradient(125deg,transparent 15%,#d5b77910 15%,transparent 25%,transparent 70%,#d5b77910 70%,transparent 78%),linear-gradient(0deg,#0008,transparent 55%);pointer-events:none}
+.play{position:relative;display:inline-grid;place-items:center;width:76px;height:76px;border-radius:50%;border:1px solid #e6c88a;background:#e4c88e;color:#19140c;box-shadow:0 6px 28px #0008;transition:transform .2s,background .2s}
+.play:hover{transform:scale(1.06);background:#ffe0a4}.triangle{width:0;height:0;border-top:12px solid transparent;border-bottom:12px solid transparent;border-left:19px solid #231b10;margin-left:6px}
+.play-label{display:block;margin-top:14px;font-size:14px;color:#f0e3cc}
+.details{display:flex;flex-direction:column;justify-content:center;padding:30px 28px}
+.state{display:flex;align-items:center;gap:7px;font-size:12px;color:#d9be87;font-weight:600}
+.state::before{content:"";display:block;width:7px;height:7px;border-radius:50%;background:#d9be87;box-shadow:0 0 8px #dfc38d6b}
+.details h2{font-size:30px;line-height:1.2;letter-spacing:-.04em;margin:15px 0 8px}
+.meta{color:#bcb7ba;font-size:13px}
+.details p{font-size:14px;color:#bcb7ba;margin:20px 0 0}
+.details .rule{height:1px;background:#ffffff10;margin:24px 0 0}
+.details small{font-size:12px;color:#a8a2a9;margin-top:12px}
+.shelf{border-top:1px solid #ffffff12;padding:37px 0 56px}
+.section-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px}
+.section-top h2{font-size:24px;font-weight:650;margin:0}
+.section-top p{color:#a8a2a9;font-size:13px;margin:0}
+.movies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.movie{border:1px solid #37312b;background:#19191e;border-radius:12px;overflow:hidden;color:#fff;text-align:left}
+.movie.active{border-color:#a58a55;box-shadow:0 0 0 1px #a58a5530}
+.movie-art{aspect-ratio:16/9;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;padding:18px;text-align:center;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#634b2f,#2b2220 48%,#121216)}
+.movie-art::before{content:"";position:absolute;inset:14px;border:1px solid #ffffff19;pointer-events:none}
+.movie-art strong{font-family:var(--serif);font-size:clamp(20px,3vw,28px);font-weight:500;color:#f1d8a2;letter-spacing:.07em}
+.movie-art span{font-size:12px;color:#c6b7a1;margin-top:6px;position:relative}
+.movie-art.basket{background:radial-gradient(ellipse at 50% 100%,#6f3e23,#2a2020 47%,#121216)}
+.movie-art.live{background:radial-gradient(ellipse at 50% 0%,#745527,#2a221a 48%,#121216)}
+.movie-copy{padding:15px 17px}
+.movie-copy h3{font-size:15px;margin:0 0 4px;line-height:1.4}
+.movie-copy p{font-size:12px;margin:0;color:#9e99a0}
+.movie-button{width:100%;display:block;border:0;background:transparent;color:inherit;text-align:inherit;padding:0;border-radius:0}
+.movie-button:hover .movie-art{filter:brightness(1.15)}
+footer{border-top:1px solid #ffffff12;padding:21px 0;color:#a6a0a7;font-size:12px;text-align:center}
+@media(max-width:820px){.screening{grid-template-columns:1fr}.details{padding:22px 24px}.details h2{font-size:25px}.hero{padding-top:35px}.movies{gap:12px}.hero-head{align-items:start}.movie-copy{padding:12px}}
+@media(max-width:520px){.wrap{padding-inline:16px}header{height:58px}.brand{font-size:18px}.brand span{display:none}.home{font-size:12px;gap:5px}.hero{padding-top:30px;padding-bottom:28px}.hero-head{margin-bottom:17px}.hero-head p{font-size:12px}.screening{border-radius:11px}.details{padding:18px}.details h2{font-size:24px;margin:10px 0 6px}.details p{margin:12px 0 0}.details .rule{margin:16px 0 0}.play{width:60px;height:60px}.triangle{border-top-width:10px;border-bottom-width:10px;border-left-width:16px}.shelf{padding:24px 0 34px}.section-top h2{font-size:20px}.section-top p{font-size:12px}.movies{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.movie:first-child{grid-column:1/-1}.movie:first-child .movie-art{aspect-ratio:2.7}.movie-art strong{font-size:18px}.movie-art span{font-size:11px}.movie-copy h3{font-size:14px}.movie-copy p{font-size:11px}.movie-art{padding:14px}.movie-art::before{inset:8px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap header-inner">
+  <a class="brand" href="#top">SECU CINEMA <span>시큐 영화관</span></a>
+  <a class="home" href="./"><span class="arrow" aria-hidden="true">←</span> SECU &amp; FRIENDS</a>
+ </div>
+</header>
+<main id="top" class="wrap">
+ <section class="hero" aria-labelledby="hero-title">
+  <div class="hero-head">
+   <div><h1 id="hero-title">SECU CINEMA</h1><p>시큐와 친구들의 영상관</p></div>
+   <a class="works-link" href="#works">상영작 보기 ↓</a>
+  </div>
+  <article class="screening" id="screening">
+   <div class="screen" id="screen">
+    <div class="screen-landing" id="screen-landing">
+     <div><button class="play" id="open-player" aria-label="테스트 영상 플레이어 열기"><span class="triangle" aria-hidden="true"></span></button><span class="play-label">플레이어 열기</span></div>
+    </div>
+   </div>
+   <div class="details">
+    <div class="state">테스트 상영</div>
+    <h2>시큐 영화관<br>재생 테스트</h2>
+    <div class="meta">테스트 영상 · 49초</div>
+    <p>PC와 모바일에서 영화관의 재생 환경을 확인하는 테스트 영상입니다.</p>
+    <div class="rule"></div>
+    <small>정식 상영작 및 작품 포스터는 준비 중입니다.</small>
+   </div>
+  </article>
+ </section>
+ <section class="shelf" id="works" aria-labelledby="works-title">
+  <div class="section-top"><h2 id="works-title">상영작</h2><p>테스트 및 상영 예정 작품</p></div>
+  <div class="movies">
+   <article class="movie active">
+    <button class="movie-button" id="select-test">
+     <div class="movie-art"><strong>SECU CINEMA</strong><span>재생 테스트</span></div>
+     <div class="movie-copy"><h3>시큐 영화관 재생 테스트</h3><p>현재 시청 가능</p></div>
+    </button>
+   </article>
+   <article class="movie">
+    <div class="movie-art basket"><strong>THE FIRST<br>SECU</strong><span>더 퍼스트 시큐</span></div>
+    <div class="movie-copy"><h3>더 퍼스트 시큐</h3><p>상영 준비 중</p></div>
+   </article>
+   <article class="movie">
+    <div class="movie-art live"><strong>SECU<br>LIVE SHOW</strong><span>시큐와 친구들의 Live 쇼</span></div>
+    <div class="movie-copy"><h3>시큐와 친구들의 Live 쇼</h3><p>상영 준비 중</p></div>
+   </article>
+  </div>
+ </section>
+</main>
+<footer>SECU &amp; FRIENDS · SECU CINEMA</footer>
+<script>
+(function(){
+  const screen = document.getElementById("screen");
+  function openPlayer(){
+    if (screen.querySelector("iframe")) return;
+    const frame = document.createElement("iframe");
+    frame.title="시큐 영화관 테스트 영상";
+    frame.referrerPolicy="origin";
+    frame.allow="fullscreen";
+    frame.allowFullscreen=true;
+    frame.src="https://secu-cinema-player.acyang0428.workers.dev/embed";
+    screen.replaceChildren(frame);
+  }
+  document.getElementById("open-player").addEventListener("click",openPlayer);
+  document.getElementById("select-test").addEventListener("click",function(){
+    openPlayer();
+    document.getElementById("screening").scrollIntoView({behavior:"smooth",block:"center"});
+  });
+})();
+</script>
+</body>
+</html>
