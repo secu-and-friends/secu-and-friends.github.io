@@ -60,115 +60,76 @@ footer{border-top:1px solid #ffffff12;padding:21px 0;color:#a6a0a7;font-size:12p
 @media(max-width:820px){.screening{grid-template-columns:1fr}.details{padding:22px 24px}.details h2{font-size:25px}.hero{padding-top:35px}.movies{gap:12px}.hero-head{align-items:start}.movie-copy{padding:12px}}
 @media(max-width:520px){.wrap{padding-inline:16px}header{height:58px}.brand{font-size:18px}.brand span{display:none}.home{font-size:12px;gap:5px}.hero{padding-top:30px;padding-bottom:28px}.hero-head{margin-bottom:17px}.hero-head p{font-size:12px}.screening{border-radius:11px}.details{padding:18px}.details h2{font-size:24px;margin:10px 0 6px}.details p{margin:12px 0 0}.details .rule{margin:16px 0 0}.play{width:60px;height:60px}.triangle{border-top-width:10px;border-bottom-width:10px;border-left-width:16px}.shelf{padding:24px 0 34px}.section-top h2{font-size:20px}.section-top p{font-size:12px}.movies{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.movie:first-child{grid-column:1/-1}.movie:first-child .movie-art{aspect-ratio:2.7}.movie-art strong{font-size:18px}.movie-art span{font-size:11px}.movie-copy h3{font-size:14px}.movie-copy p{font-size:11px}.movie-art{padding:14px}.movie-art::before{inset:8px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
- .movie-art.has-poster{padding:0}.movie-art.has-poster::before{display:none}.movie-art img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
- .screen-landing.standby{background:#000}
-.screen-landing.standby::before{display:none}
-.standby-fallback{font-family:var(--serif);color:var(--gold);font-size:clamp(18px,4vw,42px);letter-spacing:.1em;text-align:center;padding:12px}
-.standby-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
-.standby-button{align-self:flex-start;margin-top:20px;padding:9px 14px;border:1px solid #786544;border-radius:6px;background:transparent;color:var(--gold);font-size:13px}
-.standby-button:hover{background:#dfc38d14}
-.movie-copy .movie-duration{font-size:12px;color:var(--gold);margin:7px 0 0}
-.movie-copy .movie-description{font-size:13px;color:#c7c2c6;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}
-.play-trigger{border:0;background:transparent;color:inherit;padding:0;cursor:pointer;position:relative}.play-trigger:hover .play{transform:scale(1.06);background:#ffe0a4}.movie-button{height:100%;display:flex;flex-direction:column}.movie-art{width:100%}.movie-copy{width:100%}.movie-copy{overflow-wrap:anywhere}
-@media(max-width:520px){.movie-copy .movie-description{font-size:12px}.home{font-size:11px;white-space:nowrap}.brand{font-size:16px}}
 </style>
 </head>
 <body>
 <header>
  <div class="wrap header-inner">
   <a class="brand" href="#top">SECU CINEMA <span>시큐 영화관</span></a>
-  <a class="home" href="./"><span class="arrow" aria-hidden="true">←</span> 시큐 이미지 화면으로 돌아가기</a>
+  <a class="home" href="./"><span class="arrow" aria-hidden="true">←</span> SECU &amp; FRIENDS</a>
  </div>
 </header>
 <main id="top" class="wrap">
  <section class="hero" aria-labelledby="hero-title">
   <div class="hero-head">
-   <h1 id="hero-title">SECU CINEMA</h1>
+   <div><h1 id="hero-title">SECU CINEMA</h1><p>시큐와 친구들의 영상관</p></div>
+   <a class="works-link" href="#works">상영작 보기 ↓</a>
   </div>
   <article class="screening" id="screening">
-   <div class="screen" id="screen"><div class="screen-landing standby"><span class="standby-fallback">SECU &amp; FRIENDS</span></div></div>
-   <div class="details"><h2>SECU CINEMA</h2></div>
+   <div class="screen" id="screen">
+    <div class="screen-landing" id="screen-landing">
+     <div><button class="play" id="open-player" aria-label="테스트 영상 플레이어 열기"><span class="triangle" aria-hidden="true"></span></button><span class="play-label">플레이어 열기</span></div>
+    </div>
+   </div>
+   <div class="details">
+    <div class="state">테스트 상영</div>
+    <h2>시큐 영화관<br>재생 테스트</h2>
+    <div class="meta">테스트 영상 · 49초</div>
+    <p>PC와 모바일에서 영화관의 재생 환경을 확인하는 테스트 영상입니다.</p>
+    <div class="rule"></div>
+    <small>정식 상영작 및 작품 포스터는 준비 중입니다.</small>
+   </div>
   </article>
  </section>
  <section class="shelf" id="works" aria-labelledby="works-title">
-  <div class="section-top"><h2 id="works-title">상영작</h2></div>
-  <div class="movies"></div>
+  <div class="section-top"><h2 id="works-title">상영작</h2><p>테스트 및 상영 예정 작품</p></div>
+  <div class="movies">
+   <article class="movie active">
+    <button class="movie-button" id="select-test">
+     <div class="movie-art"><strong>SECU CINEMA</strong><span>재생 테스트</span></div>
+     <div class="movie-copy"><h3>시큐 영화관 재생 테스트</h3><p>현재 시청 가능</p></div>
+    </button>
+   </article>
+   <article class="movie">
+    <div class="movie-art basket"><strong>THE FIRST<br>SECU</strong><span>더 퍼스트 시큐</span></div>
+    <div class="movie-copy"><h3>더 퍼스트 시큐</h3><p>상영 준비 중</p></div>
+   </article>
+   <article class="movie">
+    <div class="movie-art live"><strong>SECU<br>LIVE SHOW</strong><span>시큐와 친구들의 Live 쇼</span></div>
+    <div class="movie-copy"><h3>시큐와 친구들의 Live 쇼</h3><p>상영 준비 중</p></div>
+   </article>
+  </div>
  </section>
 </main>
 <footer>SECU &amp; FRIENDS · SECU CINEMA</footer>
 <script>
-(async function(){
-  const WORKER="https://secu-cinema-player.acyang0428.workers.dev";
-  const screen=document.getElementById("screen"),details=document.querySelector(".details"),shelf=document.querySelector(".movies");
-  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e;};
-  let selected=null,rev="";
-  function posterURL(m){return WORKER+"/poster?id="+encodeURIComponent(m.id)+"&v="+encodeURIComponent(rev);}
-  function markSelected(id){
-    selected=id;
-    for(const c of shelf.children){
-      const active=c.dataset.id===id;
-      c.classList.toggle("active",active);
-      c.children[0].setAttribute("aria-pressed",String(active));
-    }
-  }
-  function showStandby(hasMovies=true){
-    markSelected(null);
-    const landing=el("div","screen-landing standby");
-    const title=el("span","standby-fallback","SECU & FRIENDS");
-    const img=el("img","standby-art");
-    img.alt="검정 배경 위 샴페인 골드 윤곽선의 시큐와 친구들";
-    img.addEventListener("error",()=>img.remove());
-    img.src="./cinema-standby.png";
-    landing.append(title,img);screen.replaceChildren(landing);
-    details.replaceChildren(el("h2","",hasMovies?"아래 목록에서 상영작을 선택해 주세요.":"현재 상영작 없음"));
-  }
-  function openPlayer(m){
-    if(m.status!=="published")return;
-    if(selected===m.id&&screen.querySelector("iframe"))return;
-    const frame=el("iframe");frame.title=m.title;frame.referrerPolicy="origin";frame.allow="autoplay; fullscreen";frame.allowFullscreen=true;
-    frame.src=WORKER+"/embed?id="+encodeURIComponent(m.id)+"&autoplay=1";
-    markSelected(m.id);
-    // Replace the previous iframe to stop its playback before starting the next.
+(function(){
+  const screen = document.getElementById("screen");
+  function openPlayer(){
+    if (screen.querySelector("iframe")) return;
+    const frame = document.createElement("iframe");
+    frame.title="시큐 영화관 테스트 영상";
+    frame.referrerPolicy="origin";
+    frame.allow="fullscreen";
+    frame.allowFullscreen=true;
+    frame.src="https://secu-cinema-player.acyang0428.workers.dev/embed";
     screen.replaceChildren(frame);
-    const close=el("button","standby-button","대기 화면으로");
-    close.addEventListener("click",()=>showStandby());
-    details.replaceChildren(el("div","state","현재 상영 중"),el("h2","",m.title),close);
   }
-  function screeningOrder(movies){
-    const published=movies.filter(m=>m.status==="published");
-    return published.length?[published[published.length-1],...published.slice(0,-1)]:[];
-  }
-  showStandby();
-  try{
-    const res=await fetch(WORKER+"/catalog",{cache:"no-store",referrerPolicy:"origin"});
-    if(!res.ok)throw Error("목록 로드 실패");
-    const data=await res.json();if(data.schema!==1||!Array.isArray(data.movies))throw Error("목록 형식 오류");
-    rev=data.revision;shelf.replaceChildren();
-    const ordered=screeningOrder(data.movies);
-    for(const m of ordered){
-      const card=el("article","movie");card.dataset.id=m.id;
-      const btn=el("button","movie-button");btn.setAttribute("aria-label",m.title+" 재생");btn.setAttribute("aria-pressed","false");const art=el("div","movie-art");
-      if(m.poster){
-        const img=el("img");img.alt=m.title+" 포스터";img.referrerPolicy="origin";img.src=posterURL(m);img.loading="lazy";
-        img.addEventListener("error",()=>{art.classList.remove("has-poster");art.replaceChildren(el("strong","",m.title));});art.classList.add("has-poster");art.append(img);
-      }else{
-        if(m.id==="the-first-secu")art.classList.add("basket");
-        if(m.id==="live-show")art.classList.add("live");
-        art.append(el("strong","",m.id==="test"?"SECU CINEMA":m.id==="the-first-secu"?"THE FIRST SECU":m.id==="live-show"?"SECU LIVE SHOW":m.title));
-        if(["test","the-first-secu","live-show"].includes(m.id))art.append(el("span","",m.title));
-      }
-      const copy=el("div","movie-copy");copy.append(el("h3","",m.title));
-      if(m.duration)copy.append(el("p","movie-duration","상영 시간 · "+m.duration));
-      if(m.description)copy.append(el("p","movie-description",m.description));
-      btn.append(art,copy);card.append(btn);shelf.append(card);
-      btn.addEventListener("click",()=>{openPlayer(m);document.getElementById("screening").scrollIntoView({behavior:"smooth",block:"center"});});
-    }
-    if(!ordered.length)showStandby(false);
-  }catch(e){
-    // Do not retain stale playable test markup when catalog is unavailable.
-    shelf.replaceChildren();showStandby(false);
-    details.replaceChildren(el("h2","","잠시 후 다시 시도해 주세요."),el("p","","페이지를 새로고침해 주세요."));
-  }
+  document.getElementById("open-player").addEventListener("click",openPlayer);
+  document.getElementById("select-test").addEventListener("click",function(){
+    openPlayer();
+    document.getElementById("screening").scrollIntoView({behavior:"smooth",block:"center"});
+  });
 })();
 </script>
 </body>
