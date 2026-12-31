@@ -123,6 +123,15 @@ def sha256_file(path):
    digest.update(part)
  return digest.hexdigest()
 
+def git_blob_sha(path):
+ # Same identity as a Git blob: verify that a published thumbnail matches the repository source.
+ digest=hashlib.sha1()
+ digest.update(f"blob {path.stat().st_size}\0".encode("ascii"))
+ with path.open("rb") as f:
+  for part in iter(lambda:f.read(1024*1024),b""):
+   digest.update(part)
+ return digest.hexdigest()
+
 def ios_original(path,dest):
  # The gallery, PC/Android links and manually selected ZIP downloads retain their existing optimized assets.
  # Only single-image iOS save/share uses these byte-preserved PNG/GIF originals.
@@ -162,7 +171,7 @@ def add_item(path,folder,ko,en,index,i,category):
  thumb.parent.mkdir(parents=True,exist_ok=True)
  if not thumb.exists(): thumb.write_bytes(thumb_bytes)
  asset_url=url(dest.relative_to(OUT))+"?v="+sha256_file(dest)[:24]
- return {"id":f"{index}-{i}","source_sha256":sha256_file(path),"like_key":unicodedata.normalize("NFC",path.relative_to(SOURCE).as_posix()),"group":str(index),"character":ko,"english":en,"label":label_for(path.name,group=folder==GROUP_CHARACTER[0]) if category!="SPECIAL" else path.stem.replace("_"," "),"folder":folder,"filename":dest.name,"url":asset_url,"thumb":url(thumb.relative_to(OUT)),"relative_path":dest.relative_to(OUT).as_posix(),"width":w,"height":h,"size":dest.stat().st_size,"category":category,"format":"GIF" if ext==".gif" else "PNG","ios_original":ios_original(path,dest)}
+ return {"id":f"{index}-{i}","source_path":"images/"+path.relative_to(SOURCE).as_posix(),"source_git_sha":git_blob_sha(path),"source_sha256":sha256_file(path),"like_key":unicodedata.normalize("NFC",path.relative_to(SOURCE).as_posix()),"group":str(index),"character":ko,"english":en,"label":label_for(path.name,group=folder==GROUP_CHARACTER[0]) if category!="SPECIAL" else path.stem.replace("_"," "),"folder":folder,"filename":dest.name,"url":asset_url,"thumb":url(thumb.relative_to(OUT)),"relative_path":dest.relative_to(OUT).as_posix(),"width":w,"height":h,"size":dest.stat().st_size,"category":category,"format":"GIF" if ext==".gif" else "PNG","ios_original":ios_original(path,dest)}
 if OUT.exists(): shutil.rmtree(OUT)
 shutil.copytree(ROOT/"site",OUT)
 categories={name:{"groups":[],"items":[]} for name in ("IMAGE","GIF","SPECIAL")}
@@ -233,6 +242,6 @@ notice=""
 if notice_path.is_file():
  raw=notice_path.read_bytes()
  notice=raw.decode("utf-16" if raw.startswith((b"\xff\xfe",b"\xfe\xff")) else "utf-8-sig")
-manifest={"source_hash_version":1,"group_gallery_version":1,"main_source_hash_version":1,"categories":categories,"groups":categories["IMAGE"]["groups"],"items":all_items,"main":main,"notice":notice}
+manifest={"source_hash_version":1,"source_git_hash_version":1,"group_gallery_version":1,"main_source_hash_version":1,"categories":categories,"groups":categories["IMAGE"]["groups"],"items":all_items,"main":main,"notice":notice}
 (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False),encoding="utf-8")
 print(f"Built {len(all_items)} images: "+", ".join(f"{cat} {len(data['items'])}" for cat,data in categories.items())+f"; main {len(main)}.")

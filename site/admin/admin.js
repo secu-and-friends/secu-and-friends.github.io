@@ -6,6 +6,7 @@
  const date=v=>{const d=new Date(v);return v&&!Number.isNaN(+d)?datefmt.format(d):""};
  const SP=15,LP=24;let session=null,expiresTimer=null,authEpoch=0,active="suggestions",sPage=1,sFilter="hidden",lPage=1,images=[],stats=new Map(),likesLoaded=false,loadingS=false,loadingL=false,sTotal=0,pendingWrites=0,sRun=0,lRun=0,searchValue="",categoryValue="all",sortValue="actual";
  const dirty=new Set();
+ const imageManager=window.SECUImageManager.create({getSession:()=>session,onAuth:()=>lock("관리자 권한 또는 로그인 시간이 만료되었습니다. 다시 로그인해 주세요."),begin:()=>{if(!session||pendingWrites||dirty.size)return false;++pendingWrites;return true},end:old=>{if(session===old)pendingWrites=Math.max(0,pendingWrites-1)}});
  let tRun=0,titleItems=[],currentTitle=null,selectedTitle=null,titleLoading=false,titleSaving=false,deleteRow=null,deleting=false;
  function message(id,text="",success=false){const e=$(id);e.textContent=text;e.hidden=!text;e.classList.toggle("good",success);}
  function rowMessage(e,text,success=false){e.textContent=text;e.classList.toggle("good",success);}
@@ -26,13 +27,14 @@
   catch(e){if(session===s&&(e.status===401||e.status===403||e.code==="42501"))lock("관리자 권한 또는 로그인 시간이 만료되었습니다. 다시 로그인해 주세요.");throw e;}
  }
  function lock(reason=""){
+  imageManager.reset();
   ++authEpoch;++sRun;++lRun;++tRun;titleItems=[];currentTitle=selectedTitle=null;titleLoading=titleSaving=deleting=false;deleteRow=null;clearTimeout(expiresTimer);session=null;pendingWrites=0;dirty.clear();images=[];stats.clear();likesLoaded=false;loadingS=false;loadingL=false;sTotal=0;sPage=1;lPage=1;
   $("dashboard").hidden=true;$("loginPanel").hidden=false;$("logout").hidden=true;$("suggestionList").replaceChildren();$("likesList").replaceChildren();$("password").value="";$("loginSubmit").disabled=false;
   if($("imagePreview").open)$("imagePreview").close();$("previewImage").removeAttribute("src");if($("deleteDialog").open)$("deleteDialog").close();$("deleteSummary").textContent="";$("deleteConfirmText").value="";$("regularTitles").replaceChildren();$("seasonTitles").replaceChildren();$("titleSelection").hidden=true;$("selectedTitlePreview").removeAttribute("src");message("loginStatus",reason);
  }
  function showDashboard(){
   $("loginPanel").hidden=true;$("dashboard").hidden=false;$("logout").hidden=false;$("suggestionFilter").value="hidden";sFilter="hidden";active="suggestions";
-  $("tabSuggestions").setAttribute("aria-pressed","true");$("tabLikes").setAttribute("aria-pressed","false");$("suggestionsPanel").hidden=false;$("likesPanel").hidden=true;$("titlesPanel").hidden=true;$("tabTitles").setAttribute("aria-pressed","false");message("suggestionStatus");loadSuggestions();
+  $("tabSuggestions").setAttribute("aria-pressed","true");$("tabLikes").setAttribute("aria-pressed","false");$("suggestionsPanel").hidden=false;$("likesPanel").hidden=true;$("titlesPanel").hidden=true;$("tabTitles").setAttribute("aria-pressed","false");$("tabImageManager").setAttribute("aria-pressed","false");$("imageManagerPanel").hidden=true;message("suggestionStatus");loadSuggestions();
  }
  $("loginForm").addEventListener("submit",async event=>{
   event.preventDefault();if($("loginSubmit").disabled)return;
@@ -56,8 +58,8 @@
  // A back/forward-cached page must not reveal private contents after navigation.
  window.addEventListener("pagehide",()=>lock());window.addEventListener("pageshow",e=>{if(e.persisted)lock("다시 로그인해 주세요.");});
  window.addEventListener("beforeunload",e=>{if(dirty.size||pendingWrites){e.preventDefault();e.returnValue="";}});
- function setTab(tab){if(active===tab||!session||!mayLeave())return;active=tab;$("tabSuggestions").setAttribute("aria-pressed",String(tab==="suggestions"));$("tabLikes").setAttribute("aria-pressed",String(tab==="likes"));$("suggestionsPanel").hidden=tab!=="suggestions";$("likesPanel").hidden=tab!=="likes";$("tabTitles").setAttribute("aria-pressed",String(tab==="titles"));$("titlesPanel").hidden=tab!=="titles";if(tab==="suggestions")loadSuggestions();else if(tab==="likes")loadLikes();else loadTitles();}
- $("tabSuggestions").onclick=()=>setTab("suggestions");$("tabLikes").onclick=()=>setTab("likes");$("tabTitles").onclick=()=>setTab("titles");
+ function setTab(tab){if(active===tab||!session||!mayLeave())return;active=tab;$("tabSuggestions").setAttribute("aria-pressed",String(tab==="suggestions"));$("tabLikes").setAttribute("aria-pressed",String(tab==="likes"));$("suggestionsPanel").hidden=tab!=="suggestions";$("likesPanel").hidden=tab!=="likes";$("tabTitles").setAttribute("aria-pressed",String(tab==="titles"));$("titlesPanel").hidden=tab!=="titles";$("tabImageManager").setAttribute("aria-pressed",String(tab==="imageManager"));$("imageManagerPanel").hidden=tab!=="imageManager";if(tab==="suggestions")loadSuggestions();else if(tab==="likes")loadLikes();else if(tab==="titles")loadTitles();else imageManager.open();}
+ $("tabSuggestions").onclick=()=>setTab("suggestions");$("tabLikes").onclick=()=>setTab("likes");$("tabTitles").onclick=()=>setTab("titles");$("tabImageManager").onclick=()=>setTab("imageManager");
  function empty(text){return node("p","empty",text);}
  function renderSuggestion(row){
   const card=node("article","suggestion-card"),top=node("div","suggestion-top"),title=node("h3","",row.title),badge=node("span","badge"+(row.is_visible?" visible":""),row.is_visible?"공개":"미공개");top.append(title,badge);

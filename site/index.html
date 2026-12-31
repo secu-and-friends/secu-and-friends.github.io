@@ -7,20 +7,28 @@
 <title>시큐와 친구들 | SECU &amp; FRIENDS</title>
 <link rel="stylesheet" href="style.css?v=1.5.13">
 <style>
-/* SECU CINEMA entrance — isolated from the gallery's existing styles. */
+/* SECU CINEMA entrance — isolated from existing gallery styles. */
 .cinema-entrance{margin:12px 0 0}
 .cinema-entrance .cinema-entry-link{
-  display:flex;align-items:center;justify-content:center;
-  box-sizing:border-box;width:100%;min-height:70px;padding:14px 16px;
-  background:#080808;color:#dfc38d;border:1.5px solid #dfc38d;
-  border-radius:13px;text-decoration:none;text-align:center;
-  font-family:Georgia,"Times New Roman",serif;font-size:clamp(21px,3.4vw,28px);
-  font-weight:600;letter-spacing:.09em;line-height:1.3;
-  box-shadow:0 3px 10px #00000014;transition:background .18s,border-color .18s;
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr) minmax(0,1fr);
+  align-items:center;justify-items:center;gap:clamp(3px,1.4vw,18px);
+  box-sizing:border-box;position:relative;width:100%;min-height:58px;
+  padding:5px clamp(10px,3vw,28px);
+  background:#101010;color:#e6c99a;border:2px solid #d4b886;border-radius:13px;
+  text-decoration:none;text-align:center;
+  box-shadow:inset 0 0 0 3px #101010,inset 0 0 0 4px #a88a57,0 3px 10px #00000022;
+  transition:background .18s,box-shadow .18s,color .18s;
+  -webkit-tap-highlight-color:transparent;cursor:pointer;
 }
-.cinema-entrance .cinema-entry-link:hover{background:#17130d;border-color:#f2d9a5;color:#f2d9a5}
+.cinema-entry-link .cinema-art{display:block;width:100%;max-width:88px;height:clamp(42px,6vw,50px);color:#d4b886;overflow:visible;pointer-events:none}
+.cinema-entry-link .cinema-entry-copy{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.cinema-entry-link .cinema-entry-title{font-family:Georgia,"Times New Roman",serif;font-size:clamp(18px,3.4vw,28px);font-weight:600;letter-spacing:.075em;line-height:1.2;white-space:nowrap}
+.cinema-entry-link .cinema-entry-action{font-family:inherit;font-size:clamp(11px,1.7vw,13px);font-weight:600;letter-spacing:.04em;line-height:1.2;display:inline-flex;align-items:center;gap:4px}
+.cinema-entry-link .cinema-entry-action::after{content:"";width:6px;height:6px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg)}
+.cinema-entrance .cinema-entry-link:hover{background:#1c170e;color:#ffe4b1;box-shadow:inset 0 0 0 3px #101010,inset 0 0 0 4px #e6c99a,0 0 12px #bf9e6544}
+.cinema-entrance .cinema-entry-link:active{background:#302417}
 .cinema-entrance .cinema-entry-link:focus-visible{outline:2px solid #ad8139;outline-offset:3px}
-@media(max-width:560px){.cinema-entrance{margin-top:10px}.cinema-entrance .cinema-entry-link{min-height:60px;font-size:22px}}
+@media(max-width:360px){.cinema-entrance .cinema-entry-link{grid-template-columns:minmax(0,1fr) minmax(0,4fr) minmax(0,1fr);padding-inline:9px;gap:3px}.cinema-entry-link .cinema-entry-title{font-size:16px;letter-spacing:.04em}}
 @media(prefers-reduced-motion:reduce){.cinema-entrance .cinema-entry-link{transition:none}}
 </style>
 </head>
@@ -33,7 +41,18 @@
 </section>
 <section class="notice-strip"><button type="button" id="noticeOpen"><span aria-hidden="true">📢</span> 알립니다. <span class="notice-arrow" aria-hidden="true">›</span></button></section>
 <section class="cinema-entrance" aria-label="시큐 영화관">
- <a class="cinema-entry-link" href="./cinema.html" aria-label="SECU CINEMA 영화관으로 이동">SECU CINEMA</a>
+  <a class="cinema-entry-link" href="./cinema.html" aria-label="SECU CINEMA 상영관 입장">
+    <svg class="cinema-art" viewBox="0 0 100 90" aria-hidden="true" focusable="false">
+      <defs><mask id="cinema-projector-reels"><rect width="100" height="90" fill="white"/><g fill="black"><circle cx="38" cy="22" r="5"/><circle cx="28" cy="32" r="5"/><circle cx="18" cy="22" r="5"/><circle cx="28" cy="12" r="5"/><circle cx="28" cy="22" r="2.5"/><circle cx="79" cy="22" r="5"/><circle cx="69" cy="32" r="5"/><circle cx="59" cy="22" r="5"/><circle cx="69" cy="12" r="5"/><circle cx="69" cy="22" r="2.5"/><rect x="23" y="50" width="23" height="13" rx="2"/></g></mask></defs>
+      <g fill="currentColor" mask="url(#cinema-projector-reels)"><circle cx="28" cy="22" r="19"/><circle cx="69" cy="22" r="19"/><rect x="15" y="42" width="59" height="29" rx="4"/><path d="M77 48L96 40V71L77 63ZM32 73H39L34 87H26ZM53 73H60L68 87H60Z"/></g>
+    </svg>
+    <span class="cinema-entry-copy"><span class="cinema-entry-title">SECU CINEMA</span><span class="cinema-entry-action">상영관 입장</span></span>
+    <svg class="cinema-art" viewBox="0 0 100 90" aria-hidden="true" focusable="false">
+      <rect x="6" y="6" width="88" height="65" rx="3" stroke="currentColor" stroke-width="2" fill="none"/>
+      <g fill="currentColor"><path d="M9 9H91V16Q78 30 50 16Q22 30 9 16ZM9 17Q28 23 32 18Q28 40 13 55Q25 60 29 68H9ZM91 17Q72 23 68 18Q72 40 87 55Q75 60 71 68H91Z"/><path d="M46 35L57 42L46 49Z"/><rect x="13" y="76" width="16" height="9" rx="4"/><rect x="32" y="76" width="16" height="9" rx="4"/><rect x="51" y="76" width="16" height="9" rx="4"/><rect x="70" y="76" width="16" height="9" rx="4"/><rect x="11" y="84" width="20" height="4" rx="1"/><rect x="30" y="84" width="20" height="4" rx="1"/><rect x="49" y="84" width="20" height="4" rx="1"/><rect x="68" y="84" width="20" height="4" rx="1"/></g>
+      <rect x="34" y="29" width="32" height="25" rx="1" stroke="currentColor" fill="none"/>
+    </svg>
+  </a>
 </section>
 <nav class="category-tabs" aria-label="이미지 종류">
  <button type="button" data-category="IMAGE" aria-pressed="true">IMAGE <span id="countIMAGE"></span></button>

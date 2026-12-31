@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://lctpjylipevoeqbbapae.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://lctpjylipevoeqbbapae.supabase.co https://secu-image-admin.acyang0428.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>관리자 | SECU &amp; FRIENDS</title>
-<link rel="stylesheet" href="admin.css?v=1.5.0">
-<script src="admin.js?v=1.5.0" defer></script>
+<link rel="stylesheet" href="admin.css?v=1.6.0">
+<script src="image-manager.js?v=1.6.0" defer></script>
+<script src="admin.js?v=1.6.0" defer></script>
 </head>
 <body>
 <header class="top"><div class="top-inner"><a class="brand" href="../"><span class="brand-mark">S<span>&amp;</span>F</span><span>SECU <span class="amp">&amp;</span> FRIENDS</span></a><div class="top-right"><a href="../" class="site-link">홈페이지</a><button id="logout" type="button" class="secondary" hidden>로그아웃</button></div></div></header>
@@ -22,8 +23,8 @@
     <p class="small muted">관리자 정보는 브라우저에 저장되지 않습니다.</p>
   </section>
   <section id="dashboard" hidden>
-    <div class="dashboard-title"><div><p class="eyebrow">SECU &amp; FRIENDS</p><h1>관리자 페이지</h1></div><span class="version">V1.5</span></div>
-    <nav class="tabs" aria-label="관리 메뉴"><button id="tabSuggestions" type="button" aria-pressed="true">시큐에게 부탁해요!</button><button id="tabLikes" type="button" aria-pressed="false">이미지 좋아요 관리</button><button id="tabTitles" type="button" aria-pressed="false">메인 타이틀 관리</button></nav>
+    <div class="dashboard-title"><div><p class="eyebrow">SECU &amp; FRIENDS</p><h1>관리자 페이지</h1></div><span class="version">V1.6</span></div>
+    <nav class="tabs" aria-label="관리 메뉴"><button id="tabSuggestions" type="button" aria-pressed="true">시큐에게 부탁해요!</button><button id="tabLikes" type="button" aria-pressed="false">이미지 좋아요 관리</button><button id="tabTitles" type="button" aria-pressed="false">메인 타이틀 관리</button><button id="tabImageManager" type="button" aria-pressed="false">이미지 관리</button></nav>
     <section id="suggestionsPanel" class="panel">
       <div class="section-head"><div><h2>제안 관리</h2><p class="muted">의견 확인 · 공개 승인 · 관리자 답변</p></div><button id="refreshSuggestions" type="button" class="secondary">새로고침</button></div>
       <div class="controls"><label for="suggestionFilter">공개 상태</label><select id="suggestionFilter"><option value="hidden">미공개</option><option value="visible">공개</option><option value="all">전체</option></select><span id="suggestionCount" class="result-count"></span></div>
@@ -45,6 +46,25 @@
       <h3>일반 타이틀</h3><div id="regularTitles" class="title-grid"></div>
       <h3>시즌 타이틀</h3><div id="seasonTitles" class="title-grid"></div>
     </section>
+    <section id="imageManagerPanel" class="panel" hidden>
+      <div class="section-head"><div><h2>이미지 관리</h2><p class="muted">이미지 선택 · 이동 · 삭제 · 복구</p></div><button id="gmRefresh" type="button" class="secondary">새로고침</button></div>
+      <p id="gmStatus" class="status" role="status" hidden></p>
+      <p id="gmDeploy" class="status" role="status" hidden></p>
+      <div class="gm-controls">
+        <label class="search-field">파일명 검색<input id="gmSearch" type="search" placeholder="파일명 또는 캐릭터"></label>
+        <label>캐릭터 / 카테고리<select id="gmFolder"><option value="">전체</option></select></label>
+        <label>종류<select id="gmCategory"><option value="">전체</option><option>IMAGE</option><option>GIF</option><option>SPECIAL</option></select></label>
+      </div>
+      <div class="gm-selection">
+        <div class="gm-selection-head"><strong id="gmCount">0장 선택</strong><span id="gmResult" class="small muted"></span></div>
+        <div class="gm-actions"><button id="gmSelectPage" class="secondary" type="button">현재 페이지 선택</button><button id="gmSelectAll" class="secondary" type="button">검색 결과 전체 선택</button><button id="gmClear" class="secondary" type="button">선택 해제</button></div>
+        <div class="gm-mutation"><label>이동할 카테고리<select id="gmDestination"><option value="">선택해 주세요</option></select></label><button id="gmMove" type="button" class="primary" disabled>선택 이동</button><button id="gmDelete" type="button" class="danger" disabled>선택 삭제</button></div>
+        <p class="small muted">한 번에 최대 100장. 페이지를 이동해도 선택이 유지됩니다. MAIN, TITLE, 영상은 제외됩니다.</p>
+      </div>
+      <div id="gmGrid" class="gm-grid"></div>
+      <nav id="gmPages" class="pagination" aria-label="이미지 관리 페이지" hidden><button id="gmPrev" type="button" class="secondary">‹ 이전</button><span id="gmPage"></span><button id="gmNext" type="button" class="secondary">다음 ›</button></nav>
+      <details class="gm-history"><summary>삭제 · 이동 · 복구 이력</summary><p class="small muted">이 관리자 메뉴로 처리한 작업만 표시합니다. 이전 상태와 충돌할 경우 복구하지 않습니다.</p><div id="gmHistory"></div></details>
+    </section>
   </section>
 </main>
 <footer>SECU &amp; FRIENDS · 관리자 전용</footer>
@@ -56,5 +76,14 @@
   <p id="deleteStatus" class="status" role="status" hidden></p>
   <div class="delete-actions"><button id="deleteCancel" type="button" class="secondary">취소</button><button id="deleteConfirm" type="button" class="danger" disabled>영구 삭제</button></div>
 </dialog>
+<dialog id="gmPreviewDialog" class="preview"><div class="section-head"><h2 id="gmPreviewTitle">원본 미리보기</h2><button id="gmPreviewClose" type="button" class="secondary">닫기 ×</button></div><p id="gmPreviewStatus" class="small muted"></p><img id="gmPreviewImage" alt=""></dialog>
+<dialog id="gmConfirmDialog" class="delete-dialog gm-confirm" aria-labelledby="gmConfirmTitle">
+  <div class="section-head"><h2 id="gmConfirmTitle">변경 확인</h2><button id="gmConfirmClose" class="secondary" type="button">닫기 ×</button></div>
+  <p id="gmConfirmDesc"></p><div id="gmConfirmList" class="gm-confirm-list"></div>
+  <label for="gmConfirmText" id="gmConfirmLabel">확인 문구</label><input id="gmConfirmText" autocomplete="off" type="text">
+  <p id="gmConfirmStatus" class="status" role="status" hidden></p>
+  <div class="delete-actions"><button id="gmConfirmCancel" class="secondary" type="button">취소</button><button id="gmConfirmApply" class="danger" type="button" disabled>실행</button></div>
+</dialog>
+<dialog id="gmHistoryDialog" class="delete-dialog gm-confirm" aria-labelledby="gmHistoryTitle"><div class="section-head"><h2 id="gmHistoryTitle">작업 상세</h2><button id="gmHistoryClose" class="secondary" type="button">닫기 ×</button></div><p id="gmHistoryStatus" class="status" role="status" hidden></p><div id="gmHistoryList" class="gm-confirm-list"></div><div class="delete-actions"><button id="gmCheckDeploy" type="button" class="secondary">배포 확인</button><button id="gmRestore" type="button" class="primary" disabled>이 작업 복구</button></div></dialog>
 </body>
 </html>
