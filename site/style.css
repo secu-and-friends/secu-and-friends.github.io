@@ -110,3 +110,10 @@ dialog{border:0;max-height:93dvh;max-width:calc(100% - 24px);background:#fff;col
 /* V1.5.13 — keep all character selectors (including the team gallery) in one row. */
 .character-list{grid-auto-flow:column;grid-auto-columns:minmax(72px,1fr)}
 @media(max-width:560px){.character-list{grid-auto-columns:72px}}
+
+/* V1.6.1 — mobile direct actions only; the desktop tile keeps its existing link. */
+.tile-direct-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.tile-direct-actions .mini-save,.tile-direct-actions .mini-share{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:0;padding:5px 2px;font-size:12px;font-weight:800;border-radius:8px;white-space:nowrap;line-height:1.2}
+.tile-direct-actions .mini-share{background:#fff;color:var(--ink);border:1px solid #cddbd5;cursor:pointer}
+.tile-direct-actions .mini-share:hover,.tile-direct-actions .mini-share:active{background:#e1ebe4}
+@media(max-width:560px){.tile-direct-actions{gap:3px}.tile-direct-actions .mini-save,.tile-direct-actions .mini-share{font-size:11px;padding:4px 1px}}

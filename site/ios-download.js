@@ -3,29 +3,24 @@
  const $=id=>document.getElementById(id);
  const ua=navigator.userAgent||"",isIOS=/iPad|iPhone|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
  const isAndroid=!isIOS&&(/Android/i.test(ua)||navigator.userAgentData?.platform==="Android"),isMobile=isIOS||isAndroid;
- // This is only a hint. File sharing is always decided by actual capability.
  const likelyInApp=/KAKAOTALK|Instagram|FBAN|FBAV|LINE\/|NAVER|GSA\//i.test(ua);
  const isSamsung=isAndroid&&!likelyInApp&&/SamsungBrowser/i.test(ua);
  const homepage="https://secu-and-friends.github.io/";
- const dialog=$("iosDownloadDialog"),status=$("iosStatus"),confirm=$("iosConfirm"),storageKey="secu-ios-guide-skip-v1";
+ const dialog=$("iosDownloadDialog"),status=$("iosStatus"),confirm=$("iosConfirm");
  const canOpen=typeof dialog?.showModal==="function";
- let cache=null,current=null,guideOnly=false,busy=false,shareFailed=false,resumed=false,androidAddress=homepage;
- function skipped(){try{return localStorage.getItem(storageKey)==="1";}catch{return false;}}
- function remember(){if(!isIOS||$("iosGuide").hidden||guideOnly)return;try{if($("iosSkip").checked)localStorage.setItem(storageKey,"1");else localStorage.removeItem(storageKey);}catch{}}
+ const cache=new Map();let observer=null,prefetched=0,current=null,currentAction="share",busy=false,attempt=0,guideOnly=false,androidAddress=homepage;
+ const MAX_FILES=8,MAX_BYTES=24*1024*1024,MAX_PREFETCH=4,MAX_PREFETCH_SIZE=2*1024*1024;
  function source(item){
   const x=item.ios_original;
   if(x&&typeof x.url==="string"&&x.filename&&["image/png","image/gif"].includes(x.mime))return x;
-  // During deployment a stale manifest can only provide the prior downloadable bytes.
   return {url:item.url,filename:item.filename,mime:item.format==="GIF"?"image/gif":"image/png",size:item.size,width:item.width,height:item.height,source_original:false};
  }
- // A public image ID (not the file URL to fetch) is passed across browsers.
- // Use the manifest's stable source-path identity, not an order-dependent tile ID.
  function shareKey(item){
   const key=item?.like_key||item?.relative_path||item?.url;
   return typeof key==="string"?key:"";
  }
  function shareAddress(item){
-  const key=shareKey(item),address=new URL(homepage);
+  const address=new URL(homepage),key=shareKey(item);
   if(key)address.searchParams.set("share_image",key);
   return address.href;
  }
@@ -40,41 +35,14 @@
   const size=s.size>=1024*1024?(s.size/(1024*1024)).toFixed(2)+" MB":Number.isFinite(s.size)?Math.max(1,Math.round(s.size/1024))+" KB":"";
   return [s.source_original?"업로드 원본":"사이트 제공 파일",s.mime==="image/gif"?"GIF":"PNG",s.width&&s.height?s.width+" × "+s.height+" px":"",size].filter(Boolean).join(" · ");
  }
- function androidDialog(){return isAndroid&&!guideOnly;}
- function androidHelp(show){
-  $("androidBrowserHelp").hidden=!(show&&androidDialog()&&!isSamsung);
-  $("androidBrowserStatus").textContent="";
-  $("androidManualAddress").hidden=true;
- }
- function fallback(show,link=false){
-  $("iosFallback").hidden=!show||androidDialog()||guideOnly;
-  $("iosFallbackHint").hidden=$("iosFallback").hidden;
-  $("iosShowFallback").hidden=!link||show||androidDialog()||guideOnly;
-  $("iosSafariHint").hidden=!(show&&likelyInApp&&!androidDialog()&&!guideOnly);
- }
- function update(){
-  if(!dialog.open||guideOnly||!current||busy)return;
-  const active=cache?.url===current.url?cache:null;
-  const pending=!!active?.pending,ready=available(active?.file);
-  const android=androidDialog();
-  confirm.disabled=pending||!ready;
-  confirm.hidden=!pending&&!ready;
-  confirm.textContent=pending?"공유 파일 준비 중…":android?"공유하기":"확인 및 파일 공유";
-  $("iosRetry").hidden=active?.state!=="error";
-  if(pending){androidHelp(false);fallback(false);status.textContent=android?"저장할 수 있습니다. 공유 파일을 준비 중입니다.":"이미지 파일을 준비하고 있습니다.";return;}
-  if(ready){androidHelp(false);fallback(shareFailed);status.textContent=android?(resumed?"선택한 이미지가 준비되었습니다. 공유하기를 누르세요.":"갤러리에 저장하거나 메시지·카카오톡 등으로 공유하세요."):"이미지 파일이 준비되었습니다.";return;}
-  fallback(true);
-  if(android){
-   const transferError=active?.state==="error";
-   androidHelp(!transferError||likelyInApp);
-   status.textContent=transferError
-    ?"공유 파일 준비에 실패했습니다. 다시 준비하거나 저장한 이미지로 공유하세요."
-    :isSamsung?"현재 브라우저에서 파일 공유가 제한되었습니다. 저장 후 갤러리에서 공유해 주세요."
-    :likelyInApp?"앱 내부에서는 파일 공유가 제한되어 외부 브라우저로 연결합니다."
-    :"현재 브라우저에서는 파일 공유가 제한되어 외부 브라우저로 연결합니다.";
-  }else{
-   status.textContent=active?.state==="error"?"파일을 준비하지 못했습니다. 다시 준비하거나 아래 방법을 이용하세요.":"이 브라우저에서 파일 공유를 지원하지 않습니다. Safari에서 아래 방법을 이용하세요.";
-   $("iosSafariHint").hidden=false;
+ function cacheKey(s){return s.url+"|"+s.filename+"|"+(s.sha256||"");}
+ function lookup(s){return cache.get(cacheKey(s));}
+ function trimCache(keep){
+  let bytes=[...cache.values()].reduce((n,c)=>n+(c.file?.size||0),0);
+  for(const [k,c] of cache){
+   if(cache.size<=MAX_FILES&&bytes<=MAX_BYTES)break;
+   if(k===keep)continue;
+   c.controller?.abort();bytes-=c.file?.size||0;cache.delete(k);
   }
  }
  async function verifiedFile(s,signal){
@@ -93,108 +61,176 @@
   const blob=new Blob([bytes],{type:s.mime});
   return new File([blob],s.filename,{type:s.mime});
  }
+
  function prepareSource(s,force=false){
-  if(!isMobile||!s)return;
-  if(!force&&cache?.url===s.url)return;
-  cache?.controller?.abort();
-  const c={url:s.url,pending:true,state:"loading",file:null,controller:new AbortController()};cache=c;
-  if(!shareSupported()){c.pending=false;c.state="unsupported";update();return;}
-  update();
+  const key=cacheKey(s),old=cache.get(key);
+  if(old&&!force){cache.delete(key);cache.set(key,old);return old;}
+  old?.controller?.abort();cache.delete(key);
+  const c={state:"loading",file:null,controller:new AbortController(),promise:null};
+  cache.set(key,c);trimCache(key);
+  if(!shareSupported()){c.state="unsupported";c.promise=Promise.resolve(c);return c;}
   const timer=setTimeout(()=>c.controller.abort(),30000);
-  verifiedFile(s,c.controller.signal).then(file=>{c.file=file;c.state=available(file)?"ready":"unsupported";}).catch(()=>{c.state="error";}).finally(()=>{clearTimeout(timer);c.pending=false;if(cache===c)update();});
+  c.promise=verifiedFile(s,c.controller.signal).then(file=>{c.file=file;c.state=available(file)?"ready":"unsupported";})
+   .catch(()=>{c.state="error";}).finally(()=>{clearTimeout(timer);if(cache.get(key)===c)trimCache(key);}).then(()=>c);
+  return c;
  }
- function prepare(item){if(item)prepareSource(source(item));}
- function reveal(s,guide=false,force=false,download=null){
-  current=s;guideOnly=guide;busy=false;shareFailed=force;
-  const android=androidDialog();
-  $("iosGuide").hidden=android||(!guide&&!force&&skipped());
-  $("iosSkipLabel").hidden=guide||android;$("iosSkip").checked=skipped();
-  $("iosFileInfo").hidden=guide;
-  $("androidSave").hidden=!android;
-  $("androidHint").hidden=!android;
-  $("iosRetry").hidden=true;androidHelp(false);fallback(false);
-  $("iosDownloadTitle").textContent=guide?"아이폰 저장 안내":android?"이미지 저장 및 공유":"아이폰 이미지 저장";
-  confirm.classList.toggle("mobile-share-secondary",android);
-  confirm.hidden=false;confirm.textContent=guide?"확인":android?"공유하기":"확인 및 파일 공유";confirm.disabled=false;status.textContent="";
-  if(s){
-   $("iosFileName").textContent=s.filename;
-   $("iosFileDetails").textContent=(android?"공유 파일 · ":"")+fileLabel(s);
-   $("iosFileDownload").href=s.url;$("iosFileDownload").download=s.filename;
-   $("iosOpenImage").href=s.url;
-   if(android){$("androidSave").href=download.url;$("androidSave").download=download.filename;}
-  }
-  if(!dialog.open)dialog.showModal();update();
-  // Preserve the optional real iPhone guide capture, never show it on Android.
-  if(!$("iosGuide").hidden&&!$("iosGuideCapture").dataset.checked){
-   const capture=$("iosGuideCapture");capture.dataset.checked="1";
-   fetch("guides/ios-share.png",{method:"HEAD"}).then(r=>{if(r.ok&&r.headers.get("content-type")?.includes("image/")){capture.onload=()=>capture.hidden=false;capture.src="guides/ios-share.png";}}).catch(()=>{});
-  }
+ function prepare(item){
+  if(isMobile&&item&&shareSupported())prepareSource(source(item));
  }
- async function share(file){
-  const android=androidDialog();
-  busy=true;confirm.disabled=true;status.textContent="이미지 파일 공유 메뉴 여는 중…";
-  try{
-   // Original bytes only; no await before share, no URL fallback.
-   await navigator.share({files:[file]});
-   if(!dialog.open)return;
-   status.textContent=android?"공유 요청을 완료했습니다. 전송 여부는 선택한 앱에서 확인하세요.":"공유 메뉴가 닫혔습니다. 사진·파일 앱에서 저장 여부를 확인하세요.";
-   androidHelp(false);fallback(false,!android);
-  }catch(e){
-   if(!dialog.open)return;
-   if(e.name==="AbortError"){
-    status.textContent="공유가 취소되었거나 이용할 수 있는 앱이 없습니다. 다시 시도해 주세요.";
-    fallback(false,!android);
-   }else{
-    shareFailed=true;
-    fallback(!android);
-    status.textContent=android
-     ?isSamsung?"파일 공유가 제한되었습니다. 다시 시도하거나 저장 후 갤러리에서 공유해 주세요.":"파일 공유가 제한되었습니다. 외부 브라우저에서 다시 시도하거나 저장 후 갤러리에서 공유해 주세요."
-     :"파일 공유가 제한되었습니다. 아래 대체 방법을 이용해 주세요.";
-    if(android&&!isSamsung){confirm.hidden=likelyInApp;androidHelp(true);}
-    if(!android)$("iosSafariHint").hidden=false;
+ // Only a few visible cards per gallery page are warmed; never fetch an entire gallery.
+ // A pointer press or viewing a single image also starts that exact file early.
+ function resetPreload(){
+  observer?.disconnect();observer=null;prefetched=0;
+  if(!isMobile||!shareSupported()||navigator.connection?.saveData||typeof IntersectionObserver!=="function")return;
+  observer=new IntersectionObserver(entries=>{
+   for(const entry of entries){
+    if(!entry.isIntersecting)continue;
+    observer?.unobserve(entry.target);
+    const item=entry.target._secuShareItem;
+    if(!item||prefetched>=MAX_PREFETCH)continue;
+    const s=source(item);
+    if(Number.isFinite(s.size)&&s.size<=MAX_PREFETCH_SIZE&&!lookup(s)){prefetched++;prepareSource(s);}
    }
-  }finally{busy=false;confirm.disabled=false;}
+  },{rootMargin:"100px 0px",threshold:0});
  }
- function open(item,{handoff=false}={}){
+ function watch(button,item,target=button){
+  if(!isMobile)return;
+  if(target){target._secuShareItem=item;observer?.observe(target);}
+  const warm=()=>prepare(item);
+  button.addEventListener("pointerdown",warm,{passive:true});
+  button.addEventListener("focus",warm);
+  // Some mobile browsers do not dispatch Pointer Events.
+  button.addEventListener("touchstart",warm,{passive:true});
+ }
+ function hideFallback(){
+  for(const id of ["iosFallback","iosFallbackHint","iosSafariHint","androidBrowserHelp","androidSave","androidHint","iosShowFallback","iosRetry"])$(id).hidden=true;
+  $("androidBrowserStatus").textContent="";$("androidManualAddress").hidden=true;
+ }
+ function showDialog(item,action,message,mode){
+  if(!canOpen)return;
+  current=item;currentAction=action;guideOnly=false;
   const s=source(item);
-  if(!canOpen||!isMobile||busy)return;
-  resumed=Boolean(handoff&&isAndroid);
-  if(isAndroid)setAndroidAddress(item);
-  prepareSource(s,cache?.url===s.url&&cache?.state==="error");
-  reveal(s,false,false,{url:item.url,filename:item.filename});
-  // Keep the user's existing iPhone preference. Android always presents both choices.
-  if(isIOS&&skipped()&&!likelyInApp&&cache?.url===s.url&&available(cache.file))share(cache.file);
+  hideFallback();$("iosGuide").hidden=true;$("iosSkipLabel").hidden=true;
+  $("iosFileInfo").hidden=false;$("iosFileName").textContent=s.filename;$("iosFileDetails").textContent=fileLabel(s);
+  $("iosDownloadTitle").textContent=action==="save"?"이미지 저장":"이미지 공유";
+  confirm.classList.remove("mobile-share-secondary");confirm.hidden=true;confirm.disabled=false;status.textContent=message;
+  $("iosFileDownload").href=s.url;$("iosFileDownload").download=s.filename;$("iosOpenImage").href=s.url;
+  if(isAndroid){setAndroidAddress(item);$("androidSave").href=item.url;$("androidSave").download=item.filename;}
+  if(mode==="loading"){confirm.hidden=false;confirm.disabled=true;confirm.textContent="이미지 파일 준비 중…";}
+  if(mode==="ready"){confirm.hidden=false;confirm.textContent=action==="save"?"저장하기":"공유하기";}
+  if(mode==="retry")$("iosRetry").hidden=false;
+  if(mode==="fallback"||mode==="retry"){
+   if(isAndroid){
+    $("androidSave").hidden=false;$("androidHint").hidden=false;
+    $("androidBrowserHelp").hidden=isSamsung;
+   }else{
+    $("iosSafariHint").hidden=false;$("iosFallback").hidden=false;$("iosFallbackHint").hidden=false;
+    // Carry the exact selection when the in-app browser opens the current page in Safari.
+    if(likelyInApp){try{history.replaceState(history.state,"",shareAddress(item));}catch{}}
+   }
+   if(available(lookup(s)?.file)){confirm.hidden=false;confirm.textContent=action==="save"?"저장하기":"공유하기";}
+  }
+  if(!dialog.open)dialog.showModal();
+ }
+ function setReady(item,action,message){
+  showDialog(item,action,message,"ready");
+ }
+ function fallback(item,action,message,{retry=false,launch=false}={}){
+  showDialog(item,action,message,retry?"retry":"fallback");
+  // An external browser cannot inherit this document's user activation. The exact
+  // manifest item will be restored and prepared there instead of searching again.
+  if(launch&&isAndroid&&!isSamsung){
+   try{window.location.href=$("androidOpenSamsung").href;}catch{}
+  }
+ }
+ function closeInternal(){
+  if(dialog.open)dialog.close();
+ }
+ async function nativeShare(item,action,file,token,delayed=false){
+  if(token!==attempt||busy)return;
+  busy=true;
+  // Invoke before awaiting anything; the actual original File is the only payload.
+  try{
+   const result=navigator.share({files:[file]});
+   closeInternal();
+   await result;
+  }catch(e){
+   if(token!==attempt)return;
+   if(e?.name==="AbortError"){closeInternal();return;}
+   if(e?.name==="NotAllowedError"&&delayed&&!likelyInApp){
+    setReady(item,action,"파일 준비 완료. 브라우저가 새 터치를 요구하여 한 번만 더 눌러 주세요.");
+   }else fallback(item,action,isAndroid?"현재 브라우저에서 파일 공유가 제한되었습니다.":"현재 브라우저에서 파일 저장·공유가 제한되었습니다.");
+  }finally{busy=false;}
+ }
+ function completed(item,action,c,token){
+  if(token!==attempt)return;
+  if(c.state==="error"){fallback(item,action,"이미지 파일을 준비하지 못했습니다. 다시 준비해 주세요.",{retry:true});return;}
+  if(!available(c.file)){fallback(item,action,isAndroid?"현재 브라우저에서는 파일 공유를 지원하지 않습니다.":"Safari에서 다시 시도하거나 아래 대체 방법을 이용해 주세요.",{launch:isAndroid&&!isSamsung&&navigator.userActivation?.isActive===true});return;}
+  if(navigator.userActivation?.isActive===false){
+   setReady(item,action,"파일 준비 완료. 브라우저가 새 터치를 요구하여 한 번만 더 눌러 주세요.");return;
+  }
+  nativeShare(item,action,c.file,token,true);
+ }
+ function open(item,{handoff=false,action="share"}={}){
+  if(!isMobile||!item||busy)return;
+  const token=++attempt,s=source(item);
+  if(!canOpen){if(isIOS)window.location.href=s.url;return;}
+  if(!shareSupported()){
+   fallback(item,action,isAndroid?(isSamsung?"현재 브라우저에서는 파일 공유가 지원되지 않습니다.":"외부 브라우저에서 선택한 이미지의 공유를 계속합니다."):"Safari에서 저장·공유하거나 아래 대체 방법을 이용해 주세요.",{launch:!handoff&&isAndroid&&!isSamsung});return;
+  }
+  const c=prepareSource(s,lookup(s)?.state==="error");
+  if(handoff){
+   showDialog(item,action,"선택한 이미지 파일을 준비하고 있습니다.","loading");
+   c.promise.then(result=>{
+    if(token!==attempt)return;
+    if(available(result.file))setReady(item,action,"선택한 이미지가 준비되었습니다. 공유하기를 한 번 눌러 주세요.");
+    else fallback(item,action,result.state==="error"?"이미지 파일을 준비하지 못했습니다. 다시 준비해 주세요.":"현재 브라우저에서는 파일 공유를 지원하지 않습니다.",{retry:result.state==="error"});
+   });return;
+  }
+  if(available(c.file)){nativeShare(item,action,c.file,token);return;}
+  if(c.state==="unsupported"){
+   fallback(item,action,isAndroid?"현재 브라우저에서는 파일 공유가 제한되어 있습니다.":"Safari에서 저장·공유하거나 아래 대체 방법을 이용해 주세요.",{launch:isAndroid&&!isSamsung});return;
+  }
+  // On a cold cache, attempt automatic native sharing as soon as the file is ready.
+  // If the browser expires activation while fetching, only then ask for a second tap.
+  showDialog(item,action,"이미지 파일을 준비하고 있습니다.","loading");
+  c.promise.then(result=>completed(item,action,result,token));
  }
  confirm.onclick=()=>{
-  if(guideOnly){try{localStorage.removeItem(storageKey);}catch{}dialog.close();return;}
-  remember();if(!current||busy)return;
-  if(available(cache?.url===current.url?cache.file:null)){share(cache.file);return;}
-  update();
+  if(guideOnly){dialog.close();return;}
+  if(!current||busy)return;
+  const c=lookup(source(current));
+  if(available(c?.file)){nativeShare(current,currentAction,c.file,++attempt);}
  };
- $("iosRetry").onclick=()=>{if(current){shareFailed=false;prepareSource(current,true);}};
- $("iosShowFallback").onclick=()=>{shareFailed=true;fallback(true);$("iosSafariHint").hidden=false;};
- $("iosFileDownload").addEventListener("click",()=>{remember();status.textContent="파일 다운로드를 요청했습니다. Safari 다운로드 목록 또는 파일 앱에서 확인해 주세요.";});
- $("iosOpenImage").addEventListener("click",remember);
- $("androidOpenSamsung").addEventListener("click",()=>{
-  $("androidBrowserStatus").textContent="삼성 인터넷이 열리지 않으면 아래 주소 복사 기능을 이용해 주세요.";
- });
+ $("iosRetry").onclick=()=>{if(current&&!busy){const item=current,action=currentAction;cache.delete(cacheKey(source(item)));open(item,{action});}};
+ $("iosFileDownload").addEventListener("click",()=>{status.textContent="다운로드를 요청했습니다. 파일 앱에서 저장 여부를 확인해 주세요.";});
+ $("androidSave").addEventListener("click",()=>{status.textContent="다운로드를 요청했습니다. 갤러리 또는 내 파일의 다운로드에서 확인해 주세요.";});
+ $("androidOpenSamsung").addEventListener("click",()=>{$("androidBrowserStatus").textContent="연결되지 않으면 아래 주소 복사를 이용해 주세요.";});
  $("androidCopyAddress").onclick=async()=>{
   const message=$("androidBrowserStatus"),field=$("androidManualAddress");
   try{
    if(typeof navigator.clipboard?.writeText!=="function")throw Error("Clipboard unavailable");
    await navigator.clipboard.writeText(androidAddress);
-   message.textContent="선택한 이미지 주소를 복사했습니다. 삼성 인터넷 주소창에 붙여넣어 주세요.";
-  }catch{
-   field.hidden=false;field.focus();field.select();
-   message.textContent="선택된 이미지 주소를 길게 눌러 복사한 뒤 삼성 인터넷에서 열어 주세요.";
-  }
+   message.textContent="선택한 이미지 주소를 복사했습니다. 삼성 인터넷 또는 Chrome에서 열어 주세요.";
+  }catch{field.hidden=false;field.focus();field.select();message.textContent="주소를 길게 눌러 복사한 뒤 외부 브라우저에서 열어 주세요.";}
  };
- $("androidSave").addEventListener("click",()=>{status.textContent="다운로드를 요청했습니다. 갤러리 또는 내 파일의 다운로드에서 확인해 주세요.";});
- $("iosClose").onclick=()=>{if(!busy)dialog.close();};
- dialog.addEventListener("cancel",e=>{if(busy)e.preventDefault();});
- if(canOpen){
-  $("iosHelpGuide").onclick=()=>reveal(null,true,true);
-  $("iosPreviewGuide").hidden=!isIOS;$("iosPreviewGuide").onclick=()=>reveal(null,true,true);
- }else{$("iosHelpGuide").hidden=true;$("iosPreviewGuide").hidden=true;}
- window.SecuDownload={isIOS,isAndroid,isMobile,canOpen,source,prepare,open,shareKey,shareAddress};
+ $("iosClose").onclick=()=>{attempt++;dialog.close();};
+ dialog.addEventListener("cancel",()=>{attempt++;});
+ function guide(item=null){
+  attempt++;guideOnly=true;current=item;hideFallback();status.textContent="";
+  $("iosDownloadTitle").textContent="아이폰 저장 안내";$("iosGuide").hidden=false;$("iosSkipLabel").hidden=true;$("iosFileInfo").hidden=true;
+  confirm.hidden=false;confirm.disabled=false;confirm.textContent="확인";confirm.classList.remove("mobile-share-secondary");
+  if(item&&isIOS){
+   $("iosShowFallback").hidden=false;
+   $("iosShowFallback").onclick=()=>{
+    showDialog(item,"save","공유 메뉴에 저장 항목이 없다면 아래 대체 저장 방법을 이용해 주세요.","fallback");
+   };
+  }
+  if(!dialog.open)dialog.showModal();
+  const capture=$("iosGuideCapture");
+  if(!capture.dataset.checked){capture.dataset.checked="1";fetch("guides/ios-share.png",{method:"HEAD"}).then(r=>{if(r.ok&&r.headers.get("content-type")?.includes("image/")){capture.onload=()=>capture.hidden=false;capture.src="guides/ios-share.png";}}).catch(()=>{});}
+ }
+ $("iosHelpGuide").hidden=!canOpen;$("iosPreviewGuide").hidden=!isIOS||!canOpen;
+ if(canOpen){$("iosHelpGuide").onclick=()=>guide();$("iosPreviewGuide").onclick=()=>guide();}
+ window.SecuDownload={isIOS,isAndroid,isMobile,canOpen,source,prepare,open,shareKey,shareAddress,resetPreload,watch,showGuide:guide};
 })();

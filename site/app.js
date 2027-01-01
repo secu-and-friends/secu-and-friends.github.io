@@ -62,12 +62,29 @@ function renderGallery(){
  currentPage=Math.min(totalPages,Math.max(1,currentPage));
  const start=(currentPage-1)*PAGE_SIZE,end=Math.min(start+PAGE_SIZE,filtered.length);
  $("resultCount").textContent=filtered.length+"장의 이미지"+(totalPages>1?" · "+(start+1)+"–"+end+"장 표시 ("+currentPage+"/"+totalPages+"페이지)":"");
+ window.SecuDownload?.resetPreload();
  const fragment=document.createDocumentFragment();
  for(const item of filtered.slice(start,end)){
   const tile=el("article","tile");if(selected.has(item.id))tile.classList.add("selected");
   const photo=el("button","tile-photo");photo.type="button";photo.setAttribute("aria-label",item.character+" "+item.label+" 확대 보기");photo.append(makeImg(item.format==="GIF"?item.url:item.thumb,item.character+" "+item.label));if(item.format==="GIF")photo.append(el("span","gif-label","GIF"));if(window.SecuNewImages?.isNew(item)){photo.append(el("span","new-badge","NEW"));photo.setAttribute("aria-label",item.character+" "+item.label+" 신규 이미지 확대 보기");}if(selecting)tile.classList.add("is-selecting");photo.addEventListener("click",()=>showPreview(item));
   const body=el("div","tile-body");const nameRow=el("div","tile-name-row");nameRow.append(el("span","tile-character",item.character),window.SecuLikes.makeButton(item));body.append(el("span","tile-label",item.label),nameRow);
-  const a=el("a","mini-save","저장 ↓");a.href=item.url;a.download=item.filename;if(window.SecuDownload?.isIOS){const source=window.SecuDownload.source(item);a.href=source.url;a.download=source.filename;}a.setAttribute("aria-label",item.character+" "+item.label+" 이미지 저장");a.addEventListener("click",e=>{if(window.SecuDownload?.isMobile&&window.SecuDownload.canOpen){e.preventDefault();window.SecuDownload.open(item);}});body.append(a);tile.append(photo,body);
+  const mobile=window.SecuDownload;
+  const a=el("a","mini-save","저장 ↓");a.href=item.url;a.download=item.filename;
+  a.setAttribute("aria-label",item.character+" "+item.label+" 이미지 저장");
+  // Android and PC keep their direct browser download. iOS opens the native file
+  // sheet so Photos or Files can be selected; no intermediate choice dialog.
+  if(mobile?.isIOS){
+   const original=mobile.source(item);a.href=original.url;a.download=original.filename;
+   a.addEventListener("click",e=>{if(mobile.canOpen){e.preventDefault();mobile.open(item,{action:"save"});}});
+  }
+  if(mobile?.isMobile&&mobile.canOpen){
+   const actions=el("div","tile-direct-actions"),share=el("button","mini-share","공유");
+   share.type="button";share.setAttribute("aria-label",item.character+" "+item.label+" 이미지 공유하기");
+   share.onclick=()=>mobile.open(item,{action:"share"});mobile.watch(share,item,tile);
+   if(mobile.isIOS)mobile.watch(a,item,null);
+   actions.append(a,share);body.append(actions);
+  }else body.append(a);
+  tile.append(photo,body);
   if(selecting){const checkbox=el("input","check");checkbox.type="checkbox";checkbox.checked=selected.has(item.id);checkbox.setAttribute("aria-label",item.character+" "+item.label+" 선택");checkbox.onchange=()=>{if(checkbox.checked)selected.add(item.id);else selected.delete(item.id);tile.classList.toggle("selected",checkbox.checked);updateSelection();};tile.append(checkbox);}
   fragment.append(tile);
  }
@@ -85,7 +102,7 @@ function showPreview(item){
  $("prev").disabled=i<=0;$("next").disabled=i>=filtered.length-1;
  $("shareOne").hidden=true;
  if(!$("preview").open)$("preview").showModal();
- if(window.SecuDownload?.isMobile){window.SecuDownload.prepare(item);return;}
+ if(window.SecuDownload?.isMobile){$("shareOne").hidden=!window.SecuDownload.canOpen;window.SecuDownload.prepare(item);if(window.SecuDownload.isIOS)$("iosPreviewGuide").onclick=()=>window.SecuDownload.showGuide(item);return;}
  if(navigator.share&&navigator.canShare){
   fetch(item.url).then(r=>{if(!r.ok)throw Error();return r.blob();}).then(blob=>{
    if(token!==requestID)return;
@@ -94,7 +111,7 @@ function showPreview(item){
   }).catch(()=>{});
  }
 }
-$("downloadOne").addEventListener("click",e=>{if(window.SecuDownload?.isMobile&&window.SecuDownload.canOpen&&previewItem){e.preventDefault();window.SecuDownload.open(previewItem);}});
+$("downloadOne").addEventListener("click",e=>{if(window.SecuDownload?.isIOS&&window.SecuDownload.canOpen&&previewItem){e.preventDefault();window.SecuDownload.open(previewItem,{action:"save"});}});
 let previewPageChanged=false;
 function movePreview(step){
  const i=filtered.findIndex(x=>x.id===previewItem?.id),next=i+step;
@@ -108,7 +125,7 @@ $("previewClose").onclick=()=>$("preview").close();
 $("preview").addEventListener("close",()=>{requestID++;previewItem=null;shareFile=null;if(previewPageChanged){previewPageChanged=false;$("galleryTitle").scrollIntoView({block:"start",behavior:"auto"});$("galleryTitle").focus({preventScroll:true});}});
 $("preview").addEventListener("keydown",e=>{if(e.key==="ArrowLeft")movePreview(-1);if(e.key==="ArrowRight")movePreview(1);});
 $("preview").addEventListener("click",e=>{if(e.target===$("preview"))$("preview").close();});
-$("shareOne").onclick=async()=>{if(!shareFile)return;try{await navigator.share({files:[shareFile]});}catch(e){if(e.name!=="AbortError")alert("공유하지 못했습니다. 이미지 저장을 이용해 주세요.");}};
+$("shareOne").onclick=async()=>{if(window.SecuDownload?.isMobile&&previewItem){window.SecuDownload.open(previewItem,{action:"share"});return;}if(!shareFile)return;try{await navigator.share({files:[shareFile]});}catch(e){if(e.name!=="AbortError")alert("공유하지 못했습니다. 이미지 저장을 이용해 주세요.");}};
 $("helpOpen").onclick=()=>$("help").showModal();$("helpClose").onclick=()=>$("help").close();
 const resetGalleryPage=()=>{currentPage=1;renderGallery();};
 $("search").addEventListener("input",resetGalleryPage);$("expression").addEventListener("change",resetGalleryPage);
@@ -163,9 +180,9 @@ function openInitialGallery(){
   if(matches.length===1){
    const {name,item}=matches[0];
    switchCategory(name,item);
-   if(window.SecuDownload.isAndroid&&window.SecuDownload.canOpen){
-    // This is a fresh browser document, so only open the dialog and preload the
-    // file. The native share sheet still requires a real click on its button.
+   if(window.SecuDownload.isMobile&&window.SecuDownload.canOpen){
+    // The selected image is restored in the external browser. A real tap
+    // is required for the native share sheet.
     window.SecuDownload.open(item,{handoff:true});
    }else showPreview(item);
    return;

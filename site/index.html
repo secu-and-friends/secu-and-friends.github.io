@@ -5,7 +5,7 @@
 <meta name="description" content="시큐와 친구들의 캐릭터 이미지를 골라서 일상 대화에 사용해 보세요.">
 <meta name="theme-color" content="#f6f4ef">
 <title>시큐와 친구들 | SECU &amp; FRIENDS</title>
-<link rel="stylesheet" href="style.css?v=1.5.13">
+<link rel="stylesheet" href="style.css?v=1.6.1">
 <style>
 /* SECU CINEMA entrance — isolated from existing gallery styles. */
 .cinema-entrance{margin:12px 0 0}
@@ -81,8 +81,8 @@
 </main>
 <footer><strong>SECU &amp; FRIENDS</strong><p>개인 제작 캐릭터 갤러리 · 카카오톡에서는 일반 이미지로 사용할 수 있습니다.</p></footer>
 <div id="selectionBar" class="selection-bar" hidden><span id="selectionCount"></span><button id="clearSelection" class="secondary">선택 취소</button><button id="selectionDownload" class="primary">선택 다운로드 ↓</button></div>
-<dialog id="preview" class="preview"><div class="dialog-top"><div><span id="previewCharacter" class="muted"></span><h2 id="previewTitle"></h2></div><button aria-label="미리보기 닫기" class="close" id="previewClose">×</button></div><div class="preview-stage"><button aria-label="이전 이미지" id="prev" class="nav prev">‹</button><img id="previewImage" alt=""><button aria-label="다음 이미지" id="next" class="nav next">›</button></div><div id="previewIndex" class="preview-index"></div><div class="dialog-actions"><a id="downloadOne" class="primary" download>이미지 저장 ↓</a><button id="shareOne" class="secondary" hidden>공유</button></div><button id="iosPreviewGuide" class="text-button" type="button" hidden>아이폰 저장 안내 다시 보기</button><p class="hint">카카오톡에서 바로 저장되지 않으면 외부 브라우저로 열거나 이미지를 길게 누르세요.</p></dialog>
-<dialog id="help" class="help"><div class="dialog-top"><h2>이미지 사용 방법</h2><button class="close" id="helpClose" aria-label="이용 방법 닫기">×</button></div><h3>한 장씩 사용하기</h3><ol><li>원하는 캐릭터와 표현을 선택하세요.</li><li>이미지를 눌러 확대하고 이미지 저장을 누르세요.</li><li>카카오톡 사진 첨부에서 저장한 파일을 선택하세요.</li></ol><button id="iosHelpGuide" type="button" class="secondary">아이폰 저장 안내 다시 보기</button><h3>여러 장 선택해서 받기</h3><ol><li>여러 장 선택을 누르고 필요한 이미지에만 체크하세요.</li><li>선택 다운로드를 눌러 선택한 이미지가 담긴 ZIP 파일을 받으세요.</li><li>파일 관리 앱에서 압축을 풀고 필요한 이미지만 사진 앱에 저장하세요.</li></ol><h3>좋아요</h3><p>하트를 누르면 추천, 다시 누르면 취소됩니다. 같은 브라우저에서는 이미지마다 한 번씩 추천할 수 있습니다. 표시 수에는 운영자 설정값이 포함될 수 있으며, 브라우저 저장소를 삭제하거나 다른 기기를 사용하면 추천 기록을 이어받지 못할 수 있습니다.</p><p class="hint">정식 카카오톡 이모티콘이 아닌 일반 이미지입니다.</p></dialog>
+<dialog id="preview" class="preview"><div class="dialog-top"><div><span id="previewCharacter" class="muted"></span><h2 id="previewTitle"></h2></div><button aria-label="미리보기 닫기" class="close" id="previewClose">×</button></div><div class="preview-stage"><button aria-label="이전 이미지" id="prev" class="nav prev">‹</button><img id="previewImage" alt=""><button aria-label="다음 이미지" id="next" class="nav next">›</button></div><div id="previewIndex" class="preview-index"></div><div class="dialog-actions"><a id="downloadOne" class="primary" download>이미지 저장 ↓</a><button id="shareOne" class="secondary" hidden>공유</button></div><button id="iosPreviewGuide" class="text-button" type="button" hidden>아이폰 저장 안내 다시 보기</button><p class="hint">앱 내부에서 저장·공유가 제한되면 외부 브라우저로 열어 다시 시도하세요.</p></dialog>
+<dialog id="help" class="help"><div class="dialog-top"><h2>이미지 사용 방법</h2><button class="close" id="helpClose" aria-label="이용 방법 닫기">×</button></div><h3>한 장씩 사용하기</h3><ol><li>원하는 캐릭터와 표현을 선택하세요.</li><li>이미지 아래의 저장 또는 공유를 바로 누르세요. 아이폰은 공유 메뉴에서 이미지 저장 또는 파일에 저장을 선택하세요.</li><li>공유 메뉴에서 카카오톡이나 메시지 등 원하는 앱을 선택하세요.</li></ol><button id="iosHelpGuide" type="button" class="secondary">아이폰 저장 안내 다시 보기</button><h3>여러 장 선택해서 받기</h3><ol><li>여러 장 선택을 누르고 필요한 이미지에만 체크하세요.</li><li>선택 다운로드를 눌러 선택한 이미지가 담긴 ZIP 파일을 받으세요.</li><li>파일 관리 앱에서 압축을 풀고 필요한 이미지만 사진 앱에 저장하세요.</li></ol><h3>좋아요</h3><p>하트를 누르면 추천, 다시 누르면 취소됩니다. 같은 브라우저에서는 이미지마다 한 번씩 추천할 수 있습니다. 표시 수에는 운영자 설정값이 포함될 수 있으며, 브라우저 저장소를 삭제하거나 다른 기기를 사용하면 추천 기록을 이어받지 못할 수 있습니다.</p><p class="hint">정식 카카오톡 이모티콘이 아닌 일반 이미지입니다.</p></dialog>
 <dialog id="noticeDialog" class="notice-dialog"><div class="dialog-top"><h2>알립니다.</h2><button type="button" id="noticeClose" aria-label="공지 닫기" class="close">×</button></div><p id="noticeText" class="notice-content"></p></dialog>
 <dialog id="suggestionDialog" class="suggestion-dialog" aria-labelledby="suggestionDialogTitle"><div class="dialog-top"><h2 id="suggestionDialogTitle">시큐에게 부탁해요!</h2><button type="button" aria-label="글쓰기 닫기" id="suggestionClose" class="close">×</button></div>
  <form id="suggestionForm">
@@ -103,7 +103,7 @@
 </dialog>
 <dialog id="iosDownloadDialog" class="ios-download-dialog" aria-labelledby="iosDownloadTitle">
  <div class="dialog-top"><h2 id="iosDownloadTitle">아이폰 이미지 저장</h2><button id="iosClose" class="close" type="button" aria-label="안내 닫기">×</button></div>
- <div id="iosGuide"><ol><li>‘확인 및 파일 공유’를 누르세요.</li><li>공유 메뉴에서 ‘이미지 저장’ 또는 ‘파일에 저장’을 선택하세요. GIF 원본 보관에는 파일 앱을 권장합니다.</li></ol><img id="iosGuideCapture" alt="아이폰 공유 메뉴에서 이미지 또는 파일 저장 선택" hidden><label id="iosSkipLabel" class="ios-checkbox"><input id="iosSkip" type="checkbox"> 다음부터 자세한 안내 보지 않기</label></div>
+ <div id="iosGuide"><ol><li>이미지 아래의 저장 또는 공유를 누르세요.</li><li>공유 메뉴에서 ‘이미지 저장’ 또는 ‘파일에 저장’을 선택하세요. GIF 원본 보관에는 파일 앱을 권장합니다.</li></ol><img id="iosGuideCapture" alt="아이폰 공유 메뉴에서 이미지 또는 파일 저장 선택" hidden><label id="iosSkipLabel" class="ios-checkbox"><input id="iosSkip" type="checkbox"> 다음부터 자세한 안내 보지 않기</label></div>
  <div id="iosFileInfo" class="ios-file-info" hidden><strong id="iosFileName"></strong><small id="iosFileDetails"></small></div>
  <p id="iosStatus" class="form-status" role="status"></p>
  <p id="iosSafariHint" class="ios-safari-hint" hidden>앱 내부에서 저장·공유가 제한되면 메뉴에서 Safari로 열거나 외부 브라우저로 열어 다시 시도하세요.</p>
@@ -112,7 +112,7 @@
  <button id="iosRetry" class="secondary ios-retry" type="button" hidden>파일 다시 준비</button>
  <section id="androidBrowserHelp" class="android-browser-help" hidden aria-label="다른 브라우저에서 공유하기">
   <a id="androidOpenSamsung" class="secondary android-browser-action" href="intent://secu-and-friends.github.io/#Intent;scheme=https;package=com.sec.android.app.sbrowser;S.browser_fallback_url=https%3A%2F%2Fsecu-and-friends.github.io%2F;end">공유하기</a>
-  <p class="hint">외부 브라우저에서 선택한 이미지의 공유 창이 바로 열립니다. 연결되지 않으면 주소 복사를 이용하세요.</p>
+  <p class="hint">외부 브라우저에서 선택한 이미지가 준비됩니다. 그곳에서 공유하기를 한 번만 누르세요. 연결되지 않으면 주소 복사를 이용하세요.</p>
   <button id="androidCopyAddress" type="button" class="text-button android-copy-address">선택한 이미지 주소 복사</button>
   <input id="androidManualAddress" type="text" readonly value="https://secu-and-friends.github.io/" aria-label="선택한 이미지 주소" hidden>
   <p id="androidBrowserStatus" class="hint" role="status"></p>
@@ -124,9 +124,9 @@
 </dialog>
 <script src="likes.js?v=1.2.0" defer></script>
 <script src="title.js?v=1.5.3" defer></script>
-<script src="ios-download.js?v=1.5.8" defer></script>
+<script src="ios-download.js?v=1.6.1" defer></script>
 <script src="new-images.js?v=1.5.11" defer></script>
-<script src="app.js?v=1.5.11" defer></script>
+<script src="app.js?v=1.6.1" defer></script>
 <script src="board.js?v=1.2.0" defer></script>
 </body>
 </html>
